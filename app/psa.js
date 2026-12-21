@@ -428,13 +428,15 @@ function goBinder(sid, then){
 }
 let homeData=null;
 function loadHome(){
-  return Promise.all([fetch("api/home").then(r=>r.json()), loadSets()]).then(([j])=>{ homeData=j; if(atHome()) drawHome(); }).catch(()=>{});
+  return Promise.all([fetch("api/home").then(r=>r.json()), loadSets()]).then(([j])=>{ const same=homeData && JSON.stringify(j)===JSON.stringify(homeData); homeData=j; if(atHome() && !(same && $("hmShelf").childElementCount)) drawHome(); }).catch(()=>{});
 }
 // Set logos come in different shapes, and some have empty space around them, so with one fixed height
 // a squarer logo (like Neo Revelation's) looked much smaller than a wide one. This trims the empty edges and
 // gives every logo about the same area: wide ones get shorter, square ones taller. Leaves it as is if anything fails.
-function fitLogo(img){
+const logoFits={};   // the trimmed logo, worked out once per visit
+function fitLogo(img, id){
   try{
+    const hit=logoFits[id]; if(hit){ img.dataset.fit="1"; if(hit.src) img.src=hit.src; img.style.setProperty("--lr",hit.lr); img.classList.add("fit"); return; }
     const W=img.naturalWidth, H=img.naturalHeight; if(!W || !H) return;
     const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d"); g.drawImage(img,0,0);
     const d=g.getImageData(0,0,W,H).data; let x0=W, y0=H, x1=-1, y1=-1;
@@ -444,6 +446,7 @@ function fitLogo(img){
     img.dataset.fit="1";
     if(w<W || h<H){ const c2=document.createElement("canvas"); c2.width=w; c2.height=h; c2.getContext("2d").drawImage(cv,x0,y0,w,h,0,0,w,h); img.src=c2.toDataURL("image/png"); }
     img.style.setProperty("--lr", Math.min(1.15, 1/Math.sqrt(w/h)).toFixed(3)); img.classList.add("fit");
+    logoFits[id]={src:/^data:/.test(img.src) ? img.src : "", lr:img.style.getPropertyValue("--lr")};
   }catch(_){}
 }
 function homeStyle(b, el, img){   // the binder's colors: the Neo sets have their own, others come from the logo or the Pokémon
@@ -455,9 +458,12 @@ function homeStyle(b, el, img){   // the binder's colors: the Neo sets have thei
 }
 function drawHome(){
   const shelf=$("hmShelf"), list=homeData ? homeData.binders : state.sets.map(s=>({id:s.id, name:s.name, releaseDate:s.releaseDate, printedTotal:s.printedTotal, count:s.count, owned:s.owned}));
+  const key=JSON.stringify([list, homeData && homeData.recent, homeData && homeData.working, isPrivate(), todayStr()]);
+  if(shelf.childElementCount && shelf.dataset.key===key) return;   // nothing changed: leave the covers alone, so they don't blink
+  shelf.dataset.key=key;
   shelf.replaceChildren();
   for(const b of list){
-    const t=document.createElement("button"); t.type="button"; t.className="bk";
+    const t=document.createElement("button"); t.type="button"; t.className="bk"; t.dataset.sid=b.id;
     const pct=b.count ? Math.floor(b.owned/b.count*100) : 0;
     const sub = isDex(b.id) ? "Master set · "+b.count+" cards" : isOwn(b.id) ? "My binder · "+b.count+" cards" : [year(b.releaseDate), (b.printedTotal||b.count)+" cards"].filter(Boolean).join(" · ");
     let im=null;
@@ -474,7 +480,8 @@ function drawHome(){
     const nm=document.createElement("span"); nm.className="bk-nm"; const nb=document.createElement("b"); nb.textContent=b.name; const ns=document.createElement("span"); ns.textContent=sub; nm.append(nb,ns);
     if(!isDex(b.id) && !isOwn(b.id)){   // set binders show the set's logo (the same one as the inside cover); the name stays if there's none
       const lg=document.createElement("img"); lg.className="bk-logo"; lg.alt=""; lg.decoding="async";
-      lg.onload=()=>{ if(lg.dataset.fit) return; fitLogo(lg); nb.replaceWith(lg); nm.classList.add("has-logo"); }; lg.onerror=()=>lg.remove(); lg.src="set/"+enc(b.id)+"/logo.png";
+      if(logoFits[b.id]){ if(!logoFits[b.id].src) lg.src="set/"+enc(b.id)+"/logo.png"; fitLogo(lg,b.id); nb.replaceWith(lg); nm.classList.add("has-logo"); }
+      else { lg.onload=()=>{ if(lg.dataset.fit) return; fitLogo(lg,b.id); nb.replaceWith(lg); nm.classList.add("has-logo"); }; lg.onerror=()=>lg.remove(); lg.src="set/"+enc(b.id)+"/logo.png"; }
     }
     t.append(ring,nm);
     if(((homeData&&homeData.working)||[]).includes(b.id)){ const wk=document.createElement("span"); wk.className="bk-work"; wk.textContent="Working on"; t.append(wk); }

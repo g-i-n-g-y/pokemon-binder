@@ -254,7 +254,7 @@ function drawSpark(n){
   if(quiet || !chMotion()) return;
   if(fresh || !prev || !samples || prev.length!==N || chart.Wprev!==W){
     clipRect.setAttribute("width","0"); const start=performance.now();
-    const grow=now=>{ const k=Math.min(1,(now-start)/650), e=1-Math.pow(1-k,3); clipRect.setAttribute("width",String(W*e)); if(k<1) chart.anim=requestAnimationFrame(grow); };
+    const grow=now=>{ const k=Math.min(1,(now-start)/320), e=1-Math.pow(1-k,3); clipRect.setAttribute("width",String(W*e)); if(k<1) chart.anim=requestAnimationFrame(grow); };
     chart.anim=requestAnimationFrame(grow);
   } else if(lineP && area){
     const final=lineP.getAttribute("d"), finalArea=area.getAttribute("d"), start=performance.now();
@@ -352,8 +352,8 @@ function chartOff(){
   });
   box.addEventListener("focusout",e=>{ if(e.target.classList && e.target.classList.contains("ch-plot")) chartOff(); });
   // the chart is drawn to fit its space: draw it again (without movement) when that space changes size
-  if(window.ResizeObserver) new ResizeObserver(()=>{
+  if(window.ResizeObserver) new ResizeObserver(()=>requestAnimationFrame(()=>{
     const plot=box.querySelector(".ch-plot"); if(!plot || chart.n==null || !$("dlg").open) return;
     const w=Math.round(plot.clientWidth); if(w && chart.W && Math.abs(w-chart.W)>2){ chart.quiet=true; drawSpark(chart.n); }
-  }).observe(box);
+  })).observe(box);
 })();

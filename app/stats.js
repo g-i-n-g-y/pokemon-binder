@@ -3,6 +3,7 @@
 
 // ---------- stats ----------
 function loadStats(){
+  if(state.spend) drawStats();   // the last numbers right away, then the fresh ones
   return fetch("api/spending").then(r=>r.json().then(j=>{ if(!r.ok) throw new Error(j.error); return j; })).then(sp=>{ state.spend=sp; state.spendStale=false; drawStats(); })
     .catch(()=>{ $("chLine").replaceChildren(retryNote("Couldn't load spending. "+offlineHint(), ()=>{ $("chLine").replaceChildren(note("Loading…")); loadStats(); })); });
 }

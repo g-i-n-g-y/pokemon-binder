@@ -10,10 +10,13 @@ const atHome = () => homeShown;
 // Smooth screen changes (the browser's View Transitions): a short slide between My binders and a binder,
 // a quick fade between tabs. Skipped when the phone asks for less motion, or the browser can't do it.
 let vtReady=false;   // no animation for the very first screen
+// Opening a binder grows its cover off the shelf; going home closes it back into its spot.
+const coverOf=sid=>sid ? document.querySelector('#hmShelf .bk[data-sid="'+CSS.escape(sid)+'"]') : null;
+const nameCover=(el, on)=>{ if(el) el.style.setProperty("view-transition-name", on ? "bk" : "none"); };
 function withTransition(kind, fn){
   if(!vtReady || !document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches || document.hidden){ fn(); return; }
   const root=document.documentElement; root.dataset.vt=kind;
-  try{ const t=document.startViewTransition(fn); t.finished.finally(()=>{ if(root.dataset.vt===kind) delete root.dataset.vt; }); }
+  try{ const t=document.startViewTransition(fn), skip=()=>t.skipTransition(); addEventListener('pointerdown',skip,{once:true,capture:true}); t.finished.finally(()=>{ removeEventListener('pointerdown',skip,true); if(root.dataset.vt===kind) delete root.dataset.vt; }); }
   catch(_){ delete root.dataset.vt; fn(); }
 }
 function showHome(){
@@ -22,7 +25,8 @@ function showHome(){
   const swap=()=>{ closeShow(); document.body.classList.add("at-home"); $("home").hidden=false; document.title="My binders";
     if(window.scrollY) window.scrollTo(0,0);   // only when needed: on phones this flashes the scroll bar
     drawHome(); };
-  was ? swap() : withTransition("back", swap);
+  if(was) swap();
+  else { let c=null; withTransition("shut", ()=>{ swap(); c=coverOf(state.sid); nameCover(c, vtReady); setTimeout(()=>nameCover(c,false), 600); }); }
   loadHome(); homeJob();
 }
 // Price check progress on the home page, same as at the top of a binder. Checks every 3 seconds while one runs,
@@ -45,8 +49,9 @@ function homeJob(){
     homeTimer=setTimeout(homeJob, homeRunning?3000:30000);
   }).catch(()=>{ homeTimer=setTimeout(homeJob, 30000); });
 }
-function showBinder(){ if(!atHome() && !atShow()) return; homeShown=false;
-  withTransition("forward", ()=>{ closeShow(); document.body.classList.remove("at-home"); $("home").hidden=true; if(window.scrollY) window.scrollTo(0,0); if(state.sid) header(); }); }
+function showBinder(sid){ if(!atHome() && !atShow()) return;
+  const c=atHome() ? coverOf(sid) : null; homeShown=false; nameCover(c,true);
+  withTransition(c ? "open" : "forward", ()=>{ nameCover(c,false); closeShow(); document.body.classList.remove("at-home"); $("home").hidden=true; if(window.scrollY) window.scrollTo(0,0); if(state.sid) header(); }); }
 function goHome(){ if(location.hash) history.pushState(null,"",location.pathname+location.search); showHome(); }
 
 // ---------- card show mode ----------

@@ -11,6 +11,10 @@ Versions up to v2.11 went up by 0.1 for every update, including small fixes, and
 The binder shows these in **Settings → About → Check for updates**.
 
 ## Unreleased
+- **New:** cards and pages move instead of being swapped. Tap a card and it flies from its pocket into the card window, and back when you close it. On a phone, the picture and the binder pages follow your finger: let go early and they fall back, flick and they go on. Opening a binder grows its cover off the shelf, and while arranging, moved cards glide to their new pockets. If your phone or computer is set to reduce motion, all of this stays off.
+- **New look:** binders on the home page have a spine, pages have plastic pockets, and cards no longer sit in a box inside a box. Buttons on a phone are bigger and easier to tap.
+- Marking a card owned or needed only redraws that card, so pictures don't blink and the page doesn't jump. The next card's picture shows right away, then sharpens.
+- **Fix:** on a phone, swiping back a page in **Pages** could also leave the app.
 - **Fix:** holding a card on a phone used to start picking cards and also open the price site, because two press-and-holds fought over the same touch. Now holding a card only opens the price site, as it did before v4.11. To pick several cards, use the **Select** button. While you're picking, holding a card no longer opens a price site. Holding the **Owned** tag still adds a copy.
 
 ## v4.11 (November 7, 2026)

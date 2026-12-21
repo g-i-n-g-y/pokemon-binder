@@ -561,11 +561,16 @@ $("sClose").onclick=()=>$("settings").close();
 // so a fast scroll can't move the binder behind it. Inside the window, scrolling stops at its edges (CSS above).
 const modalOpen = () => !!document.querySelector("dialog[open]:modal");
 const stopBehind = e => { if(modalOpen() && !e.target.closest("dialog[open] .sheet, dialog#drawer[open]")) e.preventDefault(); };
-document.addEventListener("wheel", stopBehind, {passive:false});
-document.addEventListener("touchmove", stopBehind, {passive:false});
+// Only listening while a window is open: the browser scrolls more smoothly when nothing has to be asked first.
+let holding=false;
+new MutationObserver(()=>{
+  const on=modalOpen(); if(on===holding) return; holding=on;
+  for(const ev of ["wheel","touchmove"]) on ? document.addEventListener(ev, stopBehind, {passive:false}) : document.removeEventListener(ev, stopBehind);
+}).observe(document.body,{subtree:true, attributes:true, attributeFilter:["open"]});
 
 // Floating windows get a title bar: the window's name on the left, a close icon on the right.
 // The old Close button moves into the bar (keeps its id and click handler); the title is moved, not copied.
+const afterClose=(dlg,fn)=>setTimeout(()=>{ if(!dlg.open) fn(); }, 160);   // once the window has faded out
 document.querySelectorAll("dialog.float").forEach(dlg=>{
   const sheet=dlg.querySelector(".sheet"), close=sheet.querySelector(":scope > .close");
   const bar=document.createElement("div"); bar.className="fbar";
@@ -579,7 +584,7 @@ document.querySelectorAll("dialog.float").forEach(dlg=>{
   }
   dlg.prepend(bar);
   sheet.addEventListener("scroll",()=>bar.classList.toggle("scrolled", sheet.scrollTop>4),{passive:true});
-  dlg.addEventListener("close",()=>{ sheet.scrollTop=0; bar.classList.remove("scrolled"); });
+  dlg.addEventListener("close",()=>afterClose(dlg,()=>{ sheet.scrollTop=0; bar.classList.remove("scrolled"); }));
 });
 
 // ---------- building block: a window with a list of sections ----------
@@ -594,6 +599,7 @@ function uiPages(dlg){
   back.hidden=true; bar.prepend(back);
   let at="";
   function go(id, focus){
+    dlg.dataset.nav=id ? "in" : "out";
     if(!id && wideUI.matches) id=pages[0].dataset.page;
     at=id||"";
     const page=pages.find(p=>p.dataset.page===at);
@@ -608,7 +614,7 @@ function uiPages(dlg){
   nav.addEventListener("click",e=>{ const r=e.target.closest("[data-go]"); if(r) go(r.dataset.go, wideUI.matches ? null : true); });
   back.onclick=()=>go("", at);
   dlg.addEventListener("cancel",e=>{ if(!wideUI.matches && at){ e.preventDefault(); go("", at); } });
-  dlg.addEventListener("close",()=>go(""));
+  dlg.addEventListener("close",()=>afterClose(dlg,()=>go("")));
   wideUI.addEventListener("change",()=>go(wideUI.matches ? at : ""));
   go("");
   return {go, get at(){ return at; }};

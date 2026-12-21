@@ -73,7 +73,7 @@ function saveLayout(next){
 }
 function pocket(n, i, L){
   const c=n ? state.cards.find(x=>x.n===n) : null;
-  const b=document.createElement("button"); b.type="button"; b.className="pk"; b.dataset.i=i;
+  const b=document.createElement("button"); b.type="button"; b.className="pk"; b.dataset.i=i; if(n) b.dataset.n=n;
   if(!c){ b.classList.add("gap"); b.setAttribute("aria-label","Empty pocket"); if(!pg.arr) b.tabIndex=-1; }
   else {
     const priv=isPrivate(), own=qty(n)>0; if(!own && !priv) b.classList.add("need");
@@ -196,6 +196,78 @@ function coverEl(){
   }
   return cv;
 }
+// ---------- phones: turning a page ----------
+// The page is a leaf hinged on the binder's rings (its left edge). It follows the finger, then finishes the turn, or falls back,
+// at the speed the finger left it. The pages before and after are already there underneath, so nothing loads mid-turn.
+const pgSides=()=>{ const L=pageLayout(); return Math.max(1, Math.ceil(L.slots.length/L.pk)); };
+function pgLeaf(stage, i, L, sides){
+  if(i<-1 || i>=sides) return null;
+  let el=[...stage.children].find(x=>x._i===i);
+  if(!el){ el=i<0 ? coverEl() : sideEl(i, L); el._i=i; const sh=document.createElement("i"); sh.className="pg-shade"; el.append(sh); stage.append(el); }
+  return el;
+}
+function pgStage(stage, L, sides){
+  const cur=pgLeaf(stage, pg.at, L, sides);
+  const idle=()=>{ if(!stage.isConnected || turn) return; for(const i of [pg.at+1,pg.at-1]) pgLeaf(stage, i, L, sides); show(); };
+  const show=()=>{ for(const x of [...stage.children]){ const d=x._i-pg.at; if(Math.abs(d)>1){ x.remove(); continue; } x.classList.toggle("pg-off", d!==0); x.inert=d!==0; x.style.zIndex=""; } };
+  show(); cur && (cur.inert=false); setTimeout(idle, 60);
+}
+function pgPager(V, sides){
+  V.querySelectorAll(".pg-pager,.pg-strip").forEach(x=>x.remove());
+  const nav=document.createElement("div"); nav.className="pg-pager";
+  const prev=document.createElement("button"); prev.type="button"; prev.className="icon-btn"; prev.setAttribute("aria-label","Previous page"); prev.disabled=pg.at===0;
+  prev.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+  const next=document.createElement("button"); next.type="button"; next.className="icon-btn"; next.setAttribute("aria-label","Next page"); next.disabled=pg.at>=sides-1;
+  prev.disabled=pg.at<0;
+  next.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+  // where you are, then one button per page
+  const lab=document.createElement("div"); lab.className="pg-where"; lab.setAttribute("aria-live","polite");
+  const lb=document.createElement("b"); lb.textContent=pg.at<0 ? "Inside cover" : sideName(pg.at); const ls=document.createElement("span"); ls.textContent=pg.at<0 ? sides+" page"+(sides===1?"":"s")+" after this" : (pg.at+1)+" of "+sides;
+  lab.append(lb,ls);
+  prev.onclick=()=>{ pgLeafDone(); pgTurn(pg.at-1); }; next.onclick=()=>{ pgLeafDone(); pgTurn(pg.at+1); };
+  nav.append(prev,lab,next); V.append(nav);
+  const strip=document.createElement("div"); strip.className="pg-strip"; strip.setAttribute("role","group"); strip.setAttribute("aria-label","Pages");
+  const cb=document.createElement("button"); cb.type="button"; cb.className="cv"; cb.textContent="Cover"; if(pg.at<0) cb.setAttribute("aria-current","true");
+  cb.onclick=()=>pgTurn(-1); strip.append(cb);
+  for(let p=0;p<sides;p++){
+    const b=document.createElement("button"); b.type="button"; b.textContent=p+1;
+    const here=pg.at===p; if(here) b.setAttribute("aria-current","true");
+    b.setAttribute("aria-label","Page "+(p+1)+(here?", showing":""));
+    b.onclick=()=>pgTurn(p);
+    strip.append(b);
+  }
+  V.append(strip);
+  const cur=strip.querySelector("[aria-current]"); if(cur) requestAnimationFrame(()=>cur.scrollIntoView({block:"nearest",inline:"center"}));
+}
+let turn=null;   // {stage, to, dir, leaf, under, p, anims}
+const pgDeg=p=>-Math.acos(1-Math.min(1,Math.max(0,p)))*180/Math.PI;   // the page's free edge stays under the finger
+function pgPose(p){ turn.p=p; turn.leaf.style.transform="rotateY("+pgDeg(p)+"deg)"; turn.leaf._sh.style.opacity=.45*p; turn.under._sh.style.opacity=.4*(1-p); }
+function pgLift(to){   // get the leaf that moves: the current page going forward, the page before it going back
+  const stage=$("pgView").querySelector(".pg-stage"), sides=pgSides(); if(!stage || to<-1 || to>=sides || to===pg.at) return false;
+  const L=pageLayout(), a=pgLeaf(stage, pg.at, L, sides), b=pgLeaf(stage, to, L, sides), dir=to>pg.at ? 1 : -1;
+  turn={stage, to, dir, leaf:dir>0 ? a : b, under:dir>0 ? b : a, p:0};
+  for(const x of [a,b]){ x.classList.remove("pg-off"); x._sh=x.querySelector(".pg-shade"); }
+  turn.leaf.style.zIndex=2; turn.under.style.zIndex=1; turn.leaf.classList.add("pg-lift"); pgPose(dir>0 ? 0 : 1); return true;
+}
+function pgSettle(commit, v){   // v: finger speed in page widths per ms
+  const t=turn, end=(t.dir>0)===commit ? 1 : 0, left=Math.abs(end-t.p), ms=Math.round(Math.max(130, Math.min(300, v>0 ? left/v*1.6 : 300*Math.sqrt(left))));
+  const o={duration:ms, easing:"cubic-bezier(.22,.7,.25,1)", fill:"forwards"};
+  t.commit=commit;
+  t.anims=[t.leaf.animate({transform:["rotateY("+pgDeg(t.p)+"deg)","rotateY("+pgDeg(end)+"deg)"]},o), t.leaf._sh.animate({opacity:[.45*t.p,.45*end]},o), t.under._sh.animate({opacity:[.4*(1-t.p),.4*(1-end)]},o)];
+  t.anims[0].onfinish=pgLeafDone;
+}
+function pgLeafDone(){
+  const t=turn; if(!t) return; turn=null;
+  (t.anims||[]).forEach(a=>{ a.onfinish=null; a.cancel(); });
+  t.leaf.classList.remove("pg-lift"); for(const x of [t.leaf,t.under]){ x.style.transform=""; x._sh.style.opacity=""; }
+  if(t.commit) pg.at=t.to;
+  if(t.stage.isConnected){ pgStage(t.stage, pageLayout(), pgSides()); if(t.commit) pgPager($("pgView"), pgSides()); }
+}
+function pgTurn(to){
+  pgLeafDone(); if(to===pg.at) return;
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches || pg.arr){ pg.at=to; drawPages(); return; }
+  if(pgLift(to)) pgSettle(true, 0);
+}
 function drawPages(){
   const V=$("pgView"); if(!V || state.view!=="pages") return;
   const L=pageLayout(), sides=Math.max(1, Math.ceil(L.slots.length/L.pk));
@@ -225,31 +297,8 @@ function drawPages(){
     }
     V.append(wrap);
   } else {
-    V.append(pg.at<0 ? coverEl() : sideEl(pg.at, L));
-    const nav=document.createElement("div"); nav.className="pg-pager";
-    const prev=document.createElement("button"); prev.type="button"; prev.className="icon-btn"; prev.setAttribute("aria-label","Previous page"); prev.disabled=pg.at===0;
-    prev.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
-    const next=document.createElement("button"); next.type="button"; next.className="icon-btn"; next.setAttribute("aria-label","Next page"); next.disabled=pg.at>=sides-1;
-    prev.disabled=pg.at<0;
-    next.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
-    // where you are, then one button per page
-    const lab=document.createElement("div"); lab.className="pg-where"; lab.setAttribute("aria-live","polite");
-    const lb=document.createElement("b"); lb.textContent=pg.at<0 ? "Inside cover" : sideName(pg.at); const ls=document.createElement("span"); ls.textContent=pg.at<0 ? sides+" page"+(sides===1?"":"s")+" after this" : (pg.at+1)+" of "+sides;
-    lab.append(lb,ls);
-    prev.onclick=()=>{ pg.at--; drawPages(); }; next.onclick=()=>{ pg.at++; drawPages(); };
-    nav.append(prev,lab,next); V.append(nav);
-    const strip=document.createElement("div"); strip.className="pg-strip"; strip.setAttribute("role","group"); strip.setAttribute("aria-label","Pages");
-    const cb=document.createElement("button"); cb.type="button"; cb.className="cv"; cb.textContent="Cover"; if(pg.at<0) cb.setAttribute("aria-current","true");
-    cb.onclick=()=>{ pg.at=-1; drawPages(); }; strip.append(cb);
-    for(let p=0;p<sides;p++){
-      const b=document.createElement("button"); b.type="button"; b.textContent=p+1;
-      const here=pg.at===p; if(here) b.setAttribute("aria-current","true");
-      b.setAttribute("aria-label","Page "+(p+1)+(here?", showing":""));
-      b.onclick=()=>{ pg.at=p; drawPages(); };
-      strip.append(b);
-    }
-    V.append(strip);
-    const cur=strip.querySelector("[aria-current]"); if(cur) requestAnimationFrame(()=>cur.scrollIntoView({block:"nearest",inline:"center"}));
+    pgLeafDone();
+    const stage=document.createElement("div"); stage.className="pg-stage"; V.append(stage); pgStage(stage, L, sides); pgPager(V, sides);
   }
   pgBar();
   if(pg.flash){ const f=V.querySelector(".pk.flash"); if(f) f.scrollIntoView({block:"center", behavior:"smooth"}); setTimeout(()=>{ pg.flash=null; },1700); }
@@ -262,17 +311,25 @@ function pgBar(){
   $("pgGap").hidden=!c; $("pgUngap").hidden=!!c;
 }
 // Move the card at index a to pocket b (swapping with whatever is there).
-function pgMove(a, b){
+function pgMove(a, b, from){   // from: where a dragged card was let go
   const L=pageLayout(); if(a===b || a<0 || b<0) return;
+  const seats=()=>[.../** @type {NodeListOf<HTMLElement>} */($("pgView").querySelectorAll(".pg-side:not(.pg-off) .pk[data-n]"))], was=new Map(seats().map(x=>[x.dataset.n, x.getBoundingClientRect()]));
+  if(from && L.slots[a]) was.set(L.slots[a], from);
   const s=L.slots.slice(); while(s.length<=Math.max(a,b)) s.push(null);
   [s[a], s[b]]=[s[b], s[a]];
   while(s.length && s[s.length-1]==null) s.pop();
   pg.sel=-1; saveLayout({pockets:L.pk, order:L.order, slots:s}); drawPages();
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for(const x of seats()){   // each moved card glides from where it was into its new pocket
+    const o=was.get(x.dataset.n), r=x.getBoundingClientRect(); if(!o) continue;
+    const dx=o.left+o.width/2-r.left-r.width/2, dy=o.top+o.height/2-r.top-r.height/2; if(Math.abs(dx)+Math.abs(dy)<2) continue;
+    x.style.zIndex="3"; x.animate({transform:["translate("+dx+"px,"+dy+"px) scale("+o.width/r.width+")","none"]},{duration:200,easing:"cubic-bezier(.2,.8,.2,1)"}).onfinish=()=>{ x.style.zIndex=""; };
+  }
 }
 $("pgView").addEventListener("click",e=>{
   const b=e.target.closest(".pk"); if(!b || pg.drag) return;
   const i=+b.dataset.i, n=pageLayout().slots[i];
-  if(!pg.arr){ if(n) openCard(n); return; }
+  if(!pg.arr){ if(n) openFrom(n); return; }
   if(pg.sel<0){ pg.sel=i; drawPages(); return; }
   if(pg.sel===i){ pg.sel=-1; drawPages(); return; }
   pgMove(pg.sel, i);
@@ -315,7 +372,7 @@ $("pgView").addEventListener("pointerdown",e=>{
       try{ b.releasePointerCapture(id); }catch(_){}
     }
     ev.preventDefault();
-    ghost.style.left=ev.clientX+"px"; ghost.style.top=ev.clientY+"px";
+    ghost.style.translate=ev.clientX+"px "+ev.clientY+"px";
     const t=document.elementFromPoint(ev.clientX, ev.clientY), p=t && t.closest("#pgView .pk");
     if(hit && hit!==p) hit.classList.remove("hit");
     hit=p && p!==b ? p : null; if(hit) hit.classList.add("hit");
@@ -324,28 +381,32 @@ $("pgView").addEventListener("pointerdown",e=>{
     if(ev.pointerId!==id) return;
     window.removeEventListener("pointermove",move); window.removeEventListener("pointerup",end); window.removeEventListener("pointercancel",end);
     if(!ghost) return;
-    ghost.remove(); b.classList.remove("sel");
-    if(hit && ev.type==="pointerup") pgMove(from, +hit.dataset.i); else drawPages();
+    const at=ghost.getBoundingClientRect(); ghost.remove(); b.classList.remove("sel");
+    if(hit && ev.type==="pointerup") pgMove(from, +hit.dataset.i, at); else drawPages();
     setTimeout(()=>{ pg.drag=false; },0);
   };
   window.addEventListener("pointermove",move,{passive:false}); window.addEventListener("pointerup",end); window.addEventListener("pointercancel",end);
 });
-// Phones: swipe left or right to turn the page (not while arranging).
+// Phones: drag left or right to turn the page (not while arranging). CSS touch-action:pan-y leaves up / down scrolling to the browser.
 (()=>{
-  let x0=null, y0=0;
-  $("pgView").addEventListener("touchstart",e=>{
-    x0=null;
-    if(pg.arr || pagesWide()) return;
-    if(e.target.closest(".pg-strip, .pg-pager")) return;   // swiping the page-number row only scrolls it; it never turns the page
-    const t=e.touches[0]; x0=t.clientX; y0=t.clientY;
-  },{passive:true});
-  $("pgView").addEventListener("touchend",e=>{
-    if(x0==null) return; const t=e.changedTouches[0], dx=t.clientX-x0, dy=t.clientY-y0; x0=null;
-    if(Math.abs(dx)<60 || Math.abs(dx)<Math.abs(dy)*1.5) return;
-    const sides=Math.max(1, Math.ceil(pageLayout().slots.length/pageLayout().pk));
-    const to=pg.at+(dx<0?1:-1); if(to<-1 || to>=sides) return;
-    pg.at=to; drawPages();
+  let id=null, x0=0, y0=0, w=1, pts=[], live=false, dir=0;
+  const V=$("pgView");
+  V.addEventListener("pointerdown",e=>{
+    if(e.pointerType==="mouse" || !e.isPrimary || pg.arr || pagesWide() || !e.target.closest(".pg-stage")) return;
+    pgLeafDone(); id=e.pointerId; x0=e.clientX; y0=e.clientY; w=e.target.closest(".pg-stage").offsetWidth; live=false; pts=[[e.timeStamp,x0]];
   });
+  V.addEventListener("pointermove",e=>{
+    if(e.pointerId!==id) return; const dx=e.clientX-x0;
+    pts.push([e.timeStamp,e.clientX]); while(pts.length>2 && e.timeStamp-pts[0][0]>80) pts.shift();
+    if(!live){ if(Math.abs(dx)<8 || Math.abs(dx)<Math.abs(e.clientY-y0)*1.2) return; dir=dx<0 ? 1 : -1; if(!pgLift(pg.at+dir)){ id=null; return; } live=true; pg.drag=true; x0=e.clientX; return; }
+    const q=Math.max(0,Math.min(1,(dir>0 ? x0-e.clientX : e.clientX-x0)/(w*.85))); pgPose(dir>0 ? q : 1-q);
+  });
+  const end=e=>{
+    if(e.pointerId!==id) return; id=null; if(!live) return; live=false; setTimeout(()=>{ pg.drag=false; },0);
+    const a=pts[0], b=pts[pts.length-1], v=(b[1]-a[1])/Math.max(1,b[0]-a[0])*-dir/w, q=dir>0 ? turn.p : 1-turn.p;
+    pgSettle(e.type==="pointerup" && (v>.0009 || (q>.4 && v>-.0004)), Math.abs(v));
+  };
+  V.addEventListener("pointerup",end); V.addEventListener("pointercancel",end);
 })();
 matchMedia("(min-width:760px)").addEventListener("change",()=>{ if(state.view==="pages") drawPages(); });
 // From card details: jump to the card's pocket.

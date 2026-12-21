@@ -23,6 +23,6 @@ window.addEventListener("popstate",()=>{   // phone back/forward between home an
   const sid=location.hash.slice(1);
   if(!sid){ if(state.sets.length) showHome(); return; }
   if(sid==="show"){ openShow(false); return; }
-  if(state.sets.some(s=>s.id===sid)){ showBinder(); if(sid!==state.sid) openSet(sid); }
+  if(state.sets.some(s=>s.id===sid)){ showBinder(sid); if(sid!==state.sid) openSet(sid); }
   else if(state.sets.length){ history.replaceState(null,"",location.pathname+location.search); showHome(); }   // not one of your binders
 });

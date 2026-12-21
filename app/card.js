@@ -380,7 +380,7 @@ function findLinks(c){
 function openCard(n){
   const c=state.cards.find(x=>x.n===n); if(!c) return; state.open=n;
   const r=rec(n);
-  const art=$("dArt"); art.hidden=false; art.dataset.r=""; art.alt=c.name; art.src=base()+"/img/"+enc(n)+".png?full=1";
+  const art=$("dArt"); art.hidden=false; art.dataset.r=""; art.alt=c.name; showArt(art, n);
   art.onerror=()=>{ if(!art.dataset.r && c.img){ art.dataset.r=1; art.src=c.img; } else art.hidden=true; $("dArtBtn").hidden=art.hidden; };
   $("dArtBtn").hidden=false;
   if($("zoom").open) $("zoom").close();   // a card always opens with the small picture
@@ -409,8 +409,50 @@ function openCard(n){
   photoSide="front"; drawPhoto(n);
   $("dSaved").textContent=state.ready ? "" : "Can't reach "+srv()+" right now, so changes won't save.";
   $("dUpMsg").textContent="";
-  syncCardNav(n);
+  syncCardNav(n); { const go=()=>{ if(state.open===n) loadAhead(n); }; window.requestIdleCallback ? requestIdleCallback(go,{timeout:1500}) : setTimeout(go,300); }
   if(!$("dlg").open) $("dlg").showModal();   // stepping to another card keeps the window open
+}
+// The small picture (the grid already has it) shows at once; the full scan replaces it when it's ready. The next card's scan loads ahead.
+const fullArt=n=>base()+"/img/"+enc(n)+".png?full=1"; let ahead=[];
+function showArt(art, n){
+  const full=new Image(); full.src=fullArt(n);
+  if(full.complete){ art.src=full.src; return; }
+  art.src=base()+"/img/"+enc(n)+".png";
+  full.onload=()=>{ if(state.open===n && $("dlg").open) art.src=full.src; };
+}
+function loadAhead(n){   // just the next one, and not when the phone is saving data: a scan is close to 1 MB
+  const l=shownCards(), i=l.indexOf(n), x=i<0 ? null : l[i+1], net=/** @type {any} */(navigator).connection;
+  if(!x || (net && net.saveData)) return;
+  const im=new Image(); im.fetchPriority="low"; im.src=fullArt(x); ahead=[im];
+}
+// A card flies from its pocket to the card window, and back when the window closes. Never holds up a tap.
+const calm=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+let flight=null;
+const cardSeat=n=>/** @type {HTMLImageElement} */(document.querySelector((state.view==="pages" ? "#pgView .pg-side:not(.pg-off) .pk" : "#vCards:not([hidden]) #grid .sleeve")+'[data-n="'+CSS.escape(n)+'"] img'));
+const onScreen=r=>r.width>0 && r.bottom>0 && r.top<innerHeight;
+function flyCard(from, to, src, need, seat, done){
+  if(flight) flight();   // the last one lands right away
+  const im=document.createElement("img"); im.src=src; im.alt=""; im.className="fly"+(need?" need":""); im.setAttribute("popover","manual"); im.style.width=to.width+"px"; im.style.height=to.height+"px"; im.style.left=to.left+"px"; im.style.top=to.top+"px";
+  document.body.append(im); im.showPopover();
+  const an=im.animate({transform:["translate("+(from.left-to.left)+"px,"+(from.top-to.top)+"px) scale("+from.width/to.width+","+from.height/to.height+")","none"]},{duration:240,easing:"cubic-bezier(.3,.8,.25,1)"});
+  seat.style.visibility="hidden";
+  const land=()=>{ if(flight!==land) return; flight=null; an.cancel(); seat.style.visibility=""; if(done) done(); im.remove(); };
+  flight=land; an.onfinish=land; setTimeout(land,400);   // the timer: a hidden tab pauses the movement
+}
+function openFrom(n){
+  const seat=!calm() && !$("dlg").open && HTMLElement.prototype.showPopover && cardSeat(n), r=seat && seat.complete && seat.getBoundingClientRect();
+  const go=r && onScreen(r); $("dlg").classList.toggle("flown", !!go);   // the window only fades in while a card flies, so the landing spot is already final
+  openCard(n); if(!go) return;
+  const art=$("dArt"), t=art.getBoundingClientRect();
+  if(t.width<20) return;
+  art.style.opacity=0; flyCard(r, t, seat.src, qty(n)===0, seat, ()=>{ art.style.opacity=""; });
+}
+function closeCard(){
+  if(flight) flight();
+  const n=state.open, art=$("dArt"), seat=!calm() && HTMLElement.prototype.showPopover && n && cardSeat(n), f=art.getBoundingClientRect(), src=seat && seat.src;
+  $("dlg").close(); if(!seat) return; const t=seat.getBoundingClientRect();
+  if(!onScreen(t) || !onScreen(f) || f.width<20) return;
+  flyCard(f, t, src, qty(n)===0, seat);
 }
 // Previous / next card: arrows in the title bar, a sideways swipe on the picture side, and the Left / Right keys step through
 // the cards the grid shows right now (same filters and order). Never changes anything on a card.
@@ -422,7 +464,7 @@ function ensureCardNav(){
   const mk=(dir,label,path)=>{
     const b=document.createElement("button"); b.type="button"; b.className="fclose cnav"; b.setAttribute("aria-label",label); b.title=label;
     b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
-    b.onclick=()=>stepCard(dir); bar.insertBefore(b,close); return b;
+    b.onclick=()=>dealCard(dir); bar.insertBefore(b,close); return b;
   };
   cardNav={prev:mk(-1,"Previous card","M15 5l-7 7 7 7"), next:mk(1,"Next card","M9 5l7 7-7 7")};
   return cardNav;
@@ -441,18 +483,36 @@ function stepCard(dir){
 $("dlg").addEventListener("keydown",e=>{
   if((e.key!=="ArrowLeft" && e.key!=="ArrowRight") || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
   if(e.target.closest("input,textarea,select,[contenteditable],#dSpark")) return;   // the chart and the text boxes keep their arrow keys
-  e.preventDefault(); stepCard(e.key==="ArrowRight" ? 1 : -1);
+  e.preventDefault(); dealCard(e.key==="ArrowRight" ? 1 : -1);
 });
-{ let sx=0, sy=0, sOn=false;
-  const side=$("dlg").querySelector(".cs-side");
-  side.addEventListener("touchstart",e=>{ sOn=e.touches.length===1; if(sOn){ sx=e.touches[0].clientX; sy=e.touches[0].clientY; } },{passive:true});
-  side.addEventListener("touchend",e=>{
-    if(!sOn || !e.changedTouches.length) return; sOn=false;
-    const dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy;
-    if(Math.abs(dx)>=70 && Math.abs(dx)>=2*Math.abs(dy)) stepCard(dx<0 ? 1 : -1);   // a clear sideways swipe: left is next
-  },{passive:true});
+function dealCard(dir){   // the buttons and arrow keys: the next card slides in from its side
+  const was=state.open; stepCard(dir); if(state.open===was || calm()) return;
+  $("dlg").querySelector(".cs-side").animate({transform:["translateX("+dir*48+"px)","none"],opacity:[0,1]},{duration:180,easing:"cubic-bezier(.2,.8,.2,1)"});
 }
-$("dClose").onclick=()=>$("dlg").close();
+// The picture follows the finger; letting go past a third, or with a flick, deals the next card in from the other side.
+{ let id=null, x0=0, y0=0, live=false, pts=[], dx=0;
+  const side=$("dlg").querySelector(".cs-side"), pic=side;
+  const nextOk=d=>{ const l=shownCards(), i=l.indexOf(state.open); return i>=0 && i+d>=0 && i+d<l.length; };
+  side.addEventListener("pointerdown",e=>{ if(e.pointerType==="mouse" || !e.isPrimary) return; id=e.pointerId; x0=e.clientX; y0=e.clientY; live=false; dx=0; pts=[[e.timeStamp,x0]]; });
+  side.addEventListener("pointermove",e=>{
+    if(e.pointerId!==id) return; const d=e.clientX-x0; pts.push([e.timeStamp,e.clientX]); while(pts.length>2 && e.timeStamp-pts[0][0]>80) pts.shift();
+    if(!live){ if(Math.abs(d)<8 || Math.abs(d)<1.2*Math.abs(e.clientY-y0)) return; live=true; x0=e.clientX; pic.getAnimations().forEach(a=>a.cancel()); return; }
+    dx=nextOk(d<0 ? 1 : -1) ? d : d*.25; if(!calm()) pic.style.transform="translateX("+dx+"px) rotate("+dx/40+"deg)";
+  });
+  const end=e=>{
+    if(e.pointerId!==id) return; id=null; if(!live) return; live=false; suppress=true; setTimeout(()=>{ suppress=false; },0);
+    const a=pts[0], b=pts[pts.length-1], v=(b[1]-a[1])/Math.max(1,b[0]-a[0]), dir=dx<0 ? 1 : -1, go=e.type==="pointerup" && nextOk(dir) && (v*-dir>.35 || (Math.abs(dx)>innerWidth/3 && v*-dir>-.2));
+    const at=pic.style.transform; pic.style.transform="";
+    if(calm()){ if(go) stepCard(dir); return; }
+    if(!go){ pic.animate({transform:[at,"none"]},{duration:200,easing:"cubic-bezier(.2,.8,.2,1)"}); return; }
+    const W=innerWidth, ms=Math.max(70, Math.min(150,(W-Math.abs(dx))/Math.max(.8,Math.abs(v))));
+    pic.animate({transform:[at,"translateX("+-dir*W+"px) rotate("+-dir*8+"deg)"]},{duration:ms,easing:"linear"}).onfinish=()=>{ stepCard(dir); pic.animate({transform:["translateX("+dir*W*.6+"px)","none"],opacity:[0,1]},{duration:190,easing:"cubic-bezier(.2,.8,.2,1)"}); };
+  };
+  let suppress=false; side.addEventListener("click",e=>{ if(suppress){ e.stopPropagation(); e.preventDefault(); } },true);
+  side.addEventListener("pointerup",end); side.addEventListener("pointercancel",end);
+}
+$("dClose").onclick=closeCard;
+$("dlg").addEventListener("cancel",e=>{ if(e.target===$("dlg")){ e.preventDefault(); closeCard(); } });
 $("dlg").addEventListener("click",e=>{ if(e.target===$("dlg")) $("dlg").close(); });
 
 let saveChain=Promise.resolve();

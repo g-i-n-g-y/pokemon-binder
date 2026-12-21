@@ -8,7 +8,7 @@ function loadSets(){
 let loadSeq=0;
 function openSet(sid){
   const fromHome=typeof atHome==="function" && atHome();
-  if(sid && fromHome) showBinder();
+  if(sid && fromHome) showBinder(sid);
   state.sid=sid; store("nd-set",sid||undefined);
   if(sid && location.hash!=="#"+sid) history[fromHome ? "pushState" : "replaceState"](null,"","#"+sid);   // from home: back returns home
   state.cards=[]; state.own={}; state.prices={}; state.info={}; state.updated=""; state.ready=false; state.layout=null; dexNumsFor=null;
@@ -176,4 +176,4 @@ document.addEventListener("click",e=>{
 $("tipDone").onclick=$("tipClose").onclick=()=>$("tipDlg").close();
 $("tipDlg").addEventListener("click",e=>{ if(e.target===$("tipDlg")) $("tipDlg").close(); });   // tap outside the window closes it
 function renderView(){ if(state.view==="pages") drawPages(); else if(state.view==="shop") drawShop(); else if(state.view==="upg") drawUpg(); else if(state.view==="stats") loadStats(); }
-$("views").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b && b.dataset.v!==state.view) withTransition("fade", ()=>setView(b.dataset.v)); });
+$("views").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b && b.dataset.v!==state.view) setView(b.dataset.v); });

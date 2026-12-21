@@ -84,6 +84,41 @@ function rarityOptions(){
   [...new Set(state.cards.map(cat))].forEach(r=>{ const x=document.createElement("option"); x.value=r; x.textContent=r; sel.append(x); });
   sel.value=""; state.rar="";
 }
+// Card tiles are kept between draws and only the ones that changed are touched, so pictures never blink and the page never jumps.
+const tiles=new Map(); let tileSid=null;
+function tileFor(c, sw){
+  const q=qty(c.n), pr=priceOf(c.n), tr=sw ? null : trend(c.n), big=tr && Math.abs(tr.pct)>=5;
+  const fixed=[c.name,label(c),c.custom?"custom":tint(c),c.rarity,c.set,c.img,showEd].join("|");
+  const live=[q,pr,sw,big ? tr.pct.toFixed(2)+tr.span : ""].join("|");
+  let b=tiles.get(c.n);
+  if(!b || b._fixed!==fixed){
+    b=document.createElement("div"); b.dataset.n=c.n; b._fixed=fixed; b._live=null; tiles.set(c.n,b);
+    const f=document.createElement("div"); f.className="face "+(c.custom?"custom":tint(c)); f.setAttribute("role","button"); f.tabIndex=0;
+    if(c.custom){ const ct=document.createElement("span"); ct.className="ctag"; ct.textContent="Custom"; f.append(ct); }
+    const no=document.createElement("div"); no.className="no"; no.textContent=label(c);
+    const nm=document.createElement("div"); nm.className="nm"; nm.textContent=c.name;
+    const r=document.createElement("div"); r.className="rar"; r.textContent=RSYM[c.rarity]||c.rarity||"";
+    f.append(no,nm,r,cardImg(c)); b.append(f);
+    const edt=c.set || (showEd ? "Unlimited" : ""); if(edt){ const ed=document.createElement("div"); ed.className="ed"; ed.textContent=edt; if(c.set) ed.title=c.set+(showEd?" · Unlimited":""); b.append(ed); }
+    const m=document.createElement("div"); m.className="meta"; b.append(m);
+    const p=document.createElement("span"); p.className="price"; const t=document.createElement("button"); t.type="button"; m.append(p,t);
+  }
+  const f=b.firstChild, al=c.name+" "+label(c)+(selOn?" select":" details"); if(f.getAttribute("aria-label")!==al) f.setAttribute("aria-label",al);
+  if(selOn) f.setAttribute("aria-pressed",String(selected.has(c.n))); else if(f.hasAttribute("aria-pressed")) f.removeAttribute("aria-pressed");
+  const cls="sleeve"+(q>0?"":" need")+(selOn && selected.has(c.n)?" sel":""); if(b.className!==cls) b.className=cls;
+  if(b._live!==live){
+    b._live=live; const [p,t]=b.lastChild.children;
+    p.textContent=pr ? money(pr) : "–"; if(sw) p.append(staleEl(sw)); else if(big) p.append(trendEl(tr,true));
+    t.className="tag"+(q>0?" own":""); t.textContent=q>0 ? (q>1?"Owned ×"+q:"Owned") : "Need";
+    t.title=q>0 ? "Tap to mark as needed. Press and hold to add another copy." : "Tap to mark as owned";
+    t.setAttribute("aria-label",(q>0?"Owned. Mark "+c.name+" as needed":"Needed. Mark "+c.name+" as owned"));
+  }
+  return b;
+}
+function swapChildren(g, next){   // moves as little as possible: what stays put isn't touched
+  const keep=new Set(next); for(const x of [...g.children]) if(!keep.has(x)) x.remove();
+  let at=g.firstChild; for(const x of next){ if(x===at) at=at.nextSibling; else g.insertBefore(x,at); }
+}
 function render(){
   if(selOn && selSid!==state.sid) leaveSelect();   // another binder opened: the old selection doesn't apply
   let list=state.cards.filter(c=>{
@@ -100,13 +135,13 @@ function render(){
     const dir=state.sort==="gain"?-1:1;
     list.sort((a,b)=>{ const x=pc.get(a.n), y=pc.get(b.n); if(x==null&&y==null) return 0; if(x==null) return 1; if(y==null) return -1; return dir*(x-y); });
   }
-  const g=$("grid"); g.replaceChildren();
+  const g=$("grid"), next=[];
   g.removeAttribute("aria-busy");
-  if(!list.length && !state.ready && state.sid && state.loadErr){ g.append(retryNote("Couldn't open this binder. "+state.loadErr, ()=>{ state.loadErr=""; render(); loadState(); })); }
+  if(!list.length && !state.ready && state.sid && state.loadErr){ next.push(retryNote("Couldn't open this binder. "+state.loadErr, ()=>{ state.loadErr=""; render(); loadState(); })); }
   else if(!list.length && !state.ready && state.sid){   // still loading: grey card outlines where the cards will be
     g.setAttribute("aria-busy","true");
-    const sr=document.createElement("p"); sr.className="sr-only"; sr.textContent="Loading cards…"; g.append(sr);
-    for(let i=0;i<12;i++){ const k=document.createElement("div"); k.className="sleeve skel"; k.setAttribute("aria-hidden","true"); k.innerHTML='<span class="sk-art"></span><span class="sk-line"></span><span class="sk-line short"></span>'; g.append(k); }
+    const sr=document.createElement("p"); sr.className="sr-only"; sr.textContent="Loading cards…"; next.push(sr);
+    for(let i=0;i<12;i++){ const k=document.createElement("div"); k.className="sleeve skel"; k.setAttribute("aria-hidden","true"); k.innerHTML='<span class="sk-art"></span><span class="sk-line"></span><span class="sk-line short"></span>'; next.push(k); }
   }
   else if(!list.length && state.cards.length){   // filters hide everything: say why, with a way back to all cards
     const owned=state.cards.filter(c=>qty(c.n)>0).length, only=!state.q && !state.rar;
@@ -114,36 +149,14 @@ function render(){
       : only && state.filter==="need" && owned===state.cards.length ? "You own every card in this binder."
       : state.q ? "No cards match “"+state.q+"”."+(state.filter!=="all"||state.rar ? " Some filters are on too." : "")
       : "No cards match these filters.";
-    g.append(emptyNote(text, only ? "Show all cards" : "Clear filters", clearFilters));
+    next.push(emptyNote(text, only ? "Show all cards" : "Clear filters", clearFilters));
   }
-  else if(!list.length){ const e=document.createElement("div"); e.className="empty"; e.textContent=state.ready ? (isOwn(state.sid) ? "This binder is empty. Add cards with Find a card." : "This set has no cards yet.") : "Loading cards…"; g.append(e); }
+  else if(!list.length){ const e=document.createElement("div"); e.className="empty"; e.textContent=state.ready ? (isOwn(state.sid) ? "This binder is empty. Add cards with Find a card." : "This set has no cards yet.") : "Loading cards…"; next.push(e); }
   let anyStale=false;
-  for(const c of list){
-    const b=document.createElement("div");
-    b.className="sleeve"+(qty(c.n)>0?"":" need")+(selOn && selected.has(c.n)?" sel":""); b.dataset.n=c.n;
-    const f=document.createElement("div"); f.className="face "+(c.custom?"custom":tint(c));
-    f.setAttribute("role","button"); f.tabIndex=0; f.setAttribute("aria-label",c.name+" "+label(c)+(selOn?" select":" details"));
-    if(selOn) f.setAttribute("aria-pressed",String(selected.has(c.n)));
-    if(c.custom){ const ct=document.createElement("span"); ct.className="ctag"; ct.textContent="Custom"; f.append(ct); }
-    const no=document.createElement("div"); no.className="no"; no.textContent=label(c);
-    const nm=document.createElement("div"); nm.className="nm"; nm.textContent=c.name;
-    const r=document.createElement("div"); r.className="rar"; r.textContent=RSYM[c.rarity]||c.rarity||"";
-    f.append(no,nm,r,cardImg(c));
-    const m=document.createElement("div"); m.className="meta";
-    const p=document.createElement("span"); p.className="price"; p.textContent=priceOf(c.n) ? money(priceOf(c.n)) : "–";
-    const sw=staleWhy(c.n), tr=trend(c.n);
-    if(sw){ p.append(staleEl(sw)); anyStale=true; }   // an old price's up/down arrow doesn't mean much, so the clock takes its place
-    else if(tr && Math.abs(tr.pct)>=5) p.append(trendEl(tr,true));
-    const t=document.createElement("button"); t.type="button"; t.className="tag"+(qty(c.n)>0?" own":"");
-    t.textContent=qty(c.n)>0 ? (qty(c.n)>1?"Owned ×"+qty(c.n):"Owned") : "Need";
-    t.title=qty(c.n)>0 ? "Tap to mark as needed. Press and hold to add another copy." : "Tap to mark as owned";
-    t.setAttribute("aria-label",(qty(c.n)>0?"Owned. Mark "+c.name+" as needed":"Needed. Mark "+c.name+" as owned"));
-    m.append(p,t); b.append(f);
-    if(c.set){ const ed=document.createElement("div"); ed.className="ed"; ed.textContent=c.set; ed.title=c.set+(showEd?" · Unlimited":""); b.append(ed); }
-    else if(showEd){ const ed=document.createElement("div"); ed.className="ed"; ed.textContent="Unlimited"; b.append(ed); }
-    b.append(m); g.append(b);
-  }
-  if(state.ready && state.sid && !state.q) g.append(missTile());
+  if(tileSid!==state.sid){ tiles.clear(); tileSid=state.sid; }
+  for(const c of list){ const sw=staleWhy(c.n); if(sw) anyStale=true; next.push(tileFor(c, sw)); }
+  if(state.ready && state.sid && !state.q) next.push(missTile());
+  swapChildren(g, next);
   $("staleKey").hidden=!anyStale;
   $("staleKeyT").textContent="Old price: the last sale was over 3 months ago, or there are no recent sales. Tap the card to see when it last sold.";
   $("count").textContent=list.length+" of "+state.cards.length+" cards";
@@ -228,7 +241,7 @@ $("grid").addEventListener("click",e=>{
   if(heldTag){ heldTag=false; return; }   // a press-and-hold on the tag just added a copy
   if(selOn){ toggleSel(b.dataset.n); return; }
   if(e.target.closest(".tag")){ quickToggle(b.dataset.n); return; }
-  openCard(b.dataset.n);
+  openFrom(b.dataset.n);
 });
 // Press and hold an Owned tag to add another copy without opening the card. (Holding the card itself opens a price site: see offline.js.)
 let heldTag=false, holdTimer=null, holdAt=null, holdId=null;
@@ -269,7 +282,7 @@ function quickToggle(n){
   if(owned){ clearCard(n); return; }
   const list=[{d:todayStr(), price:null, where:""}];
   saveCard(n,{purchases:list}, ok=>{ $("sync").textContent = ok ? (owned ? c.name+" marked as needed" : c.name+" marked as owned today. Tap the card to add what you paid.") : "Couldn't save. Check that "+srv()+" is online."; });
-  const t=document.querySelector('.sleeve[data-n="'+CSS.escape(n)+'"] .tag'); if(t) t.focus();
+  const t=document.querySelector('.sleeve[data-n="'+CSS.escape(n)+'"] .tag'); if(t) t.focus({preventScroll:true});
 }
 
 // ---------- select several cards ----------

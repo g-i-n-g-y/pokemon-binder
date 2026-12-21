@@ -990,7 +990,7 @@ body.drag-shop,body.drag-shop *{cursor:grabbing!important}
 .pk.hit{outline:3px dashed var(--light);outline-offset:2px}
 .pk.flash{animation:pkflash 1.6s ease}
 @keyframes pkflash{0%,40%{outline:3px solid var(--light);outline-offset:3px}100%{outline:3px solid transparent;outline-offset:3px}}
-.pk-ghost{position:fixed;z-index:300;pointer-events:none;width:90px;aspect-ratio:63/88;border-radius:6px;overflow:hidden;box-shadow:0 14px 30px rgba(0,0,0,.55);transform:translate(-50%,-60%) rotate(-3deg)}
+.pk-ghost{position:fixed;left:0;top:0;z-index:300;pointer-events:none;width:90px;aspect-ratio:63/88;border-radius:6px;overflow:hidden;box-shadow:0 14px 30px rgba(0,0,0,.55);transform:translate(-50%,-60%) rotate(-3deg)}
 .pk-ghost img{width:100%;height:100%;object-fit:cover}
 .pg-foot{display:flex;justify-content:space-between;gap:8px;margin-top:10px;font-size:12px;color:var(--muted)}
 .pg-foot b{color:var(--ink);font-weight:600}
@@ -1452,3 +1452,51 @@ dialog.tip.float{width:min(460px,calc(100% - 32px))}
   dialog#dlg.float{width:1200px;max-height:min(90vh,1120px)}
   dialog#dlg.float .sheet.card-sheet{grid-template-columns:420px minmax(0,1fr)}
 }
+
+/* ---------- motion ---------- */
+:root{--t-fast:.14s;--t-mid:.2s;--ease-out:cubic-bezier(.2,.8,.2,1);--ease-in:cubic-bezier(.4,0,1,1)}
+@media (prefers-reduced-motion:no-preference){
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:var(--t-mid)}
+  @media (max-width:640px){#views{view-transition-name:tabbar}}
+  dialog:is(.float,.confirm){transition:opacity var(--t-fast) var(--ease-in),transform var(--t-fast) var(--ease-in),display var(--t-fast) allow-discrete,overlay var(--t-fast) allow-discrete}
+  dialog:is(.float,.confirm):not([open]){opacity:0;transform:translateY(10px);pointer-events:none}
+  dialog:is(.float,.confirm)::backdrop{transition:opacity var(--t-fast) linear,display var(--t-fast) allow-discrete,overlay var(--t-fast) allow-discrete}
+  dialog:is(.float,.confirm):not([open])::backdrop{opacity:0}
+  dialog.float{flex-direction:column}
+  @media (max-width:640px){dialog.float.pop.tip:not([open]){transform:translateY(100%)}}
+  #binderMain>:is(#vCards,#vPages,#vShop,#vUpg,#vStats){animation:bdIn var(--t-fast) linear}
+  dialog.confirm[open]{animation:dlgIn var(--t-mid) var(--ease-out)}
+  .sleeve .face{transition:opacity var(--t-mid),filter var(--t-mid)}
+  @media (max-width:759px){
+    dialog[data-nav=in] .ui-page.on{animation:navIn var(--t-mid) var(--ease-out)}
+    dialog[data-nav=out] .ui-nav{animation:navOut var(--t-mid) var(--ease-out)}
+  }
+}
+@media (prefers-reduced-motion:no-preference){
+  /* a binder opens from its cover on the shelf, and closes back into it */
+  html[data-vt=open]::view-transition-old(bk){animation:bkOpen .28s var(--ease-out) both}
+  html[data-vt=shut]::view-transition-new(bk){animation:bkShut .26s var(--ease-out) both}
+  html:is([data-vt=open],[data-vt=shut])::view-transition-old(root){animation:bdOut .16s linear both}
+  html[data-vt=open]::view-transition-new(root){animation:pgIn .28s var(--ease-out) both}
+  html[data-vt=shut]::view-transition-new(root){animation:bdIn .2s linear both}
+  #selBar:not([hidden]){animation:barIn var(--t-fast) var(--ease-out)}
+}
+@keyframes bkOpen{60%{opacity:.85}to{opacity:0;transform:scale(1.9)}}
+@keyframes bkShut{from{opacity:0;transform:scale(1.9)}40%{opacity:.85}}
+@keyframes bdOut{to{opacity:0}}
+@keyframes pgIn{from{opacity:0;transform:scale(.97)}}
+@keyframes barIn{from{opacity:0;transform:translate(-50%,16px)}}
+@keyframes navIn{from{opacity:0;transform:translateX(24px)}}
+@keyframes navOut{from{opacity:0;transform:translateX(-24px)}}
+
+.pg-stage{display:grid;perspective:1500px;touch-action:pan-y}
+.pg-stage>.pg-side{grid-area:1/1;position:relative;transform-origin:0 50%;backface-visibility:hidden}
+.pg-off{visibility:hidden}
+.pg-lift{will-change:transform}
+.pg-shade{position:absolute;inset:0;z-index:5;border-radius:inherit;background:#000;opacity:0;pointer-events:none}
+#dlg .cs-side{touch-action:pan-y}
+#dlg .sheet{overflow-x:clip}
+.fly{position:fixed;inset:auto;margin:0;padding:0;border:0;background:none;max-width:none;object-fit:contain;transform-origin:0 0;pointer-events:none;border-radius:8px}
+.fly.need{filter:grayscale(1);opacity:.7}
+@media (prefers-reduced-motion:no-preference){dialog#dlg.float.flown[open]{animation:bdIn .2s linear}}
+@media (max-width:640px){.syncline{max-width:100%}#sync{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}   /* one line, so the cards below don't shift when the message changes */
