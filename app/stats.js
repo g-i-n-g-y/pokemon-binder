@@ -36,7 +36,7 @@ function drawLine(tl){
     box.append(legend, note("Today: value "+money(tl[0].value)+", spent "+money(tl[0].spent)+". The chart fills in as "+srv()+" saves prices each day."));
     return;
   }
-  const W=820,H=260,L=56,R=110,Tp=14,B=30;
+  const W=Math.max(300,box.clientWidth||820),H=260,L=56,R=W<500?64:110,Tp=14,B=30;
   const xs=tl.map(p=>new Date(p.d+"T12:00:00").getTime());
   const x0=xs[0], x1=xs[xs.length-1];
   const ymax=niceMax(Math.max(...tl.map(p=>Math.max(p.value,p.spent)))*1.05);
@@ -45,8 +45,10 @@ function drawLine(tl){
   for(let i=0;i<=4;i++){ const v=ymax*i/4, y=Y(v);
     svg.append(el("line",{x1:L,x2:W-R,y1:y,y2:y,stroke:"var(--line)","stroke-width":1}));
     svg.append(el("text",{x:L-8,y:y+4,"text-anchor":"end","font-size":12,fill:"var(--muted)","font-family":"var(--f-mono)"},shortMoney(v))); }
-  const ticks=Math.min(6,tl.length);
-  for(let i=0;i<ticks;i++){ const idx=Math.round(i*(tl.length-1)/Math.max(1,ticks-1)); const d=new Date(tl[idx].d+"T12:00:00");
+  const ticks=Math.min(6,tl.length); let lastX=-99;
+  for(let i=0;i<ticks;i++){ const idx=Math.round(i*(tl.length-1)/Math.max(1,ticks-1)); const d=new Date(tl[idx].d+"T12:00:00"), tx=X(xs[idx]);
+    if(tx-lastX<70 || (i<ticks-1 && X(x1)-tx<80)) continue;   // too close to the date before it, or to the last one
+    lastX=tx;
     svg.append(el("text",{x:X(xs[idx]),y:H-8,"text-anchor":i===0?"start":i===ticks-1?"end":"middle","font-size":12,fill:"var(--muted)"},d.toLocaleDateString("en-US",{month:"short",day:"numeric"}))); }
   const path=k=>tl.map((p,i)=>(i?"L":"M")+X(xs[i]).toFixed(1)+","+Y(p[k]).toFixed(1)).join("");
   svg.append(el("path",{d:path("spent"),fill:"none",stroke:"var(--muted)","stroke-width":2,"stroke-dasharray":"6 5","stroke-linejoin":"round"}));

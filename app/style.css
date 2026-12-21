@@ -28,6 +28,7 @@
 *{box-sizing:border-box}
 html,body{margin:0}
 img{max-width:100%}
+::placeholder{color:var(--muted);opacity:1}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
 .wrap{max-width:1180px;margin:0 auto;padding-inline:20px;padding-block:28px 64px;display:flex;flex-direction:column;gap:22px}
@@ -43,8 +44,8 @@ h1 .l{color:var(--light)} h1 .d{color:var(--dark)}
 /* connection dot: green = the binder can reach the server, red = it can't (sits left of "Saved on ...") */
 .syncline{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
 .conn{flex:none;width:8px;height:8px;border-radius:50%;background:var(--muted);opacity:.6;transition:background .3s}
-.conn.on{background:var(--good);opacity:1;box-shadow:0 0 0 2px color-mix(in srgb,var(--good) 22%,transparent)}
-.conn.off{background:var(--bad);opacity:1;box-shadow:0 0 0 2px color-mix(in srgb,var(--bad) 22%,transparent)}
+.conn.on{background:var(--good);opacity:1}
+.conn.off{background:var(--bad);opacity:1}
 .hm-sync{justify-content:flex-start;margin-top:-6px}
 /* binder page: the dot and "Saved on ..." sit under the title on the left, same spot as on the home page */
 .actions{display:contents}
@@ -68,13 +69,13 @@ body.offline #dMinus,body.offline #dCond,body.offline #dNote,body.offline #dBuys
 .pend-list .pl span{font-size:13px;color:var(--muted)}
 .pend-list .px{flex:none;border:0;background:none;color:var(--muted);font-size:18px;line-height:1;padding:2px 6px;cursor:pointer;border-radius:6px}
 .pend-list .px:hover{color:var(--bad);background:var(--sleeve)}
-.waiting{display:inline-block;margin-left:6px;font-size:11px;padding:1px 6px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.waiting{display:inline-block;margin-left:6px;font-size:11px;padding:1px 6px;border-radius:4px;border:1px solid var(--line);color:var(--muted)}
 body.offline .syncline .offl{display:inline}
 body.offline .syncline #sync,body.offline .syncline #hmSync,body.offline .syncline #swSync{display:none}
 .ui-row .conn{width:10px;height:10px}
 /* loading bars: real progress when the server knows the total, a sliding bar while it's still counting */
 .pbar{height:6px;border-radius:3px;background:var(--sleeve);overflow:hidden;width:100%;position:relative}
-.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--light),var(--dark));transition:width .5s ease}
+.pbar i{display:block;height:100%;width:0;background:var(--light);transition:width .5s ease}
 .pbar.wait i{width:30%;position:absolute;animation:pslide 1.3s ease-in-out infinite}
 @keyframes pslide{from{left:-30%}to{left:100%}}
 @media (prefers-reduced-motion:reduce){.pbar.wait i{animation:none;left:0;width:100%;opacity:.4}.pbar i{transition:none}}
@@ -87,7 +88,7 @@ body.offline .syncline #sync,body.offline .syncline #hmSync,body.offline .syncli
 .stat .v{font-family:var(--f-display);font-weight:700;font-size:26px;font-variant-numeric:tabular-nums;line-height:1.1}
 .stat .s{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .bar{height:6px;border-radius:3px;background:var(--sleeve);overflow:hidden;margin-top:6px}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--light),var(--dark));width:0}
+.bar i{display:block;height:100%;background:var(--light);width:0}
 .pos{color:var(--good)} .neg{color:var(--bad)}
 .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
@@ -97,9 +98,10 @@ body.offline .syncline #sync,body.offline .syncline #hmSync,body.offline .syncli
 .tools input[type=search]{flex:1 1 180px}
 .count{font-size:13px;color:var(--muted);margin-left:auto}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
-.sleeve{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;cursor:pointer;text-align:left;font:inherit;color:inherit;transition:transform .12s ease,box-shadow .12s ease}
-.sleeve:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.35)}
-.sleeve.need{background:transparent;border-style:dashed}
+.sleeve{position:relative;border-radius:8px;padding:4px;display:flex;flex-direction:column;gap:8px;cursor:pointer;text-align:left;font:inherit;color:inherit;transition:transform .16s cubic-bezier(.2,.8,.2,1)}
+@media (hover:hover){.sleeve:hover{transform:translateY(-3px)}}
+.sleeve .face{box-shadow:0 1px 2px rgba(0,0,0,.6),0 8px 14px -6px rgba(0,0,0,.7)}
+.sleeve .face:has(img){border:0;padding:0}
 .sleeve.need .face{filter:grayscale(1);opacity:.7}
 .sleeve.need:hover .face{opacity:.9}
 .face{aspect-ratio:63/88;max-width:100%;border-radius:7px;background:var(--sleeve);display:flex;flex-direction:column;justify-content:space-between;padding:10px;overflow:hidden;position:relative;border:3px solid var(--sleeve)}
@@ -112,7 +114,7 @@ body.offline .syncline #sync,body.offline .syncline #hmSync,body.offline .syncli
 .face .rar{font-family:var(--f-mono);font-size:12px}
 .meta{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
 .price{font-family:var(--f-mono);font-weight:500;font-variant-numeric:tabular-nums}
-.tag{font-size:11px;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.tag{font-size:11px;padding:2px 7px;border-radius:4px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .tag.own{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 button.tag{font-family:inherit;background:none;cursor:pointer;padding:4px 10px;line-height:1.3}
 button.tag.own{background:var(--ink)}
@@ -264,7 +266,7 @@ a.rs-src{color:var(--dark);text-decoration:none;padding:4px 2px}
 a.rs-src:hover{text-decoration:underline}
 .rs-list .rs-p{min-width:68px;text-align:right}
 .rs-none{font-size:13px;color:var(--muted)}
-.rs-tag{font-size:11px;padding:1px 6px;border-radius:99px;border:1px solid var(--line);color:var(--muted);margin-left:6px;vertical-align:middle;white-space:nowrap;font-weight:400}
+.rs-tag{font-size:11px;padding:1px 6px;border-radius:4px;border:1px solid var(--line);color:var(--muted);margin-left:6px;vertical-align:middle;white-space:nowrap;font-weight:400}
 .slotrow{display:grid;grid-template-columns:64px 1fr;gap:8px;align-items:center;margin:8px 0}
 .slotrow .k{font-size:13px;color:var(--muted)}
 .slotrow .sels{display:flex;flex-wrap:wrap;gap:6px}
@@ -320,7 +322,7 @@ table.shop td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-alig
 table.shop tr:last-child td{border-bottom:0}
 table.shop .num{text-align:right;font-family:var(--f-mono)}
 table.shop tr.fits td{background:color-mix(in srgb,var(--good) 9%,transparent)}
-table.shop tr.over td{opacity:.6}
+table.shop tr.over td{opacity:.8}
 table.shop .c-img{width:52px}
 table.shop .c-grip{width:28px;padding-left:4px;padding-right:0}
 .shop-sort{margin-top:10px;flex-wrap:wrap}
@@ -368,7 +370,7 @@ table.shop.no-trend .c-trend{display:none}
 .ch-big{display:flex;align-items:baseline;gap:8px}
 .ch-big[hidden]{display:none}
 .ch-big b{font-family:var(--f-mono);font-size:20px;font-weight:500;font-variant-numeric:tabular-nums}
-.ch-lab{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.ch-lab{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 8px}
 .ch-sub{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;min-height:36px}
 /* edge to edge: the chart reaches into the card box's side padding. pan-y: swiping up or down on it scrolls the page;
    the chart only gets sideways moves and press-and-hold */
@@ -431,7 +433,7 @@ table.shop.no-trend .c-trend{display:none}
 .buyform .rev-row{grid-column:1/-1;padding:2px 0;min-height:0;cursor:pointer}
 .buyform .rev-row:hover{background:none}
 .buyform .rev-row .ui-switch{width:48px}
-.buylist .rv{align-self:flex-start;font-size:11px;line-height:1;padding:3px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.buylist .rv{align-self:flex-start;font-size:11px;line-height:1;padding:3px 7px;border-radius:4px;border:1px solid var(--line);color:var(--muted)}
 .buylist .pr.had{font-family:inherit;font-size:13px;color:var(--muted)}
 .buys-head .had-all{border:0;background:none;color:var(--dark);cursor:pointer;font:inherit;font-size:13px;padding:0 0 0 6px;text-decoration:underline;text-underline-offset:2px}
 .buyform .formbtns{grid-column:1/-1;display:flex;gap:8px}
@@ -495,7 +497,6 @@ a.sha::after{content:" \2197";font-size:10px;opacity:.7}
 :root[data-private] :is(#privBtn,#hmPriv,#swPriv) .eye-off{display:block}
 :root[data-private] #sOwned,:root[data-private] #sPct,:root[data-private] .stat .bar,
 :root[data-private] #sValue,:root[data-private] #sGain,:root[data-private] #sNeed,:root[data-private] #sNeedN{filter:blur(9px);user-select:none;pointer-events:none}
-:root[data-private] .sleeve.need{background:var(--surface);border-style:solid}
 :root[data-private] .sleeve.need .face{filter:none;opacity:1}
 :root[data-private] .sleeve .tag{visibility:hidden}
 :root[data-private] #fOwn,:root[data-private] #views button:is([data-v=shop],[data-v=upg],[data-v=stats]){opacity:.35;pointer-events:none;filter:grayscale(1)}
@@ -597,12 +598,12 @@ dialog.float[open]{display:flex;flex-direction:column}
 dialog.float .sheet{padding:18px 22px 24px;overflow-y:auto;min-height:0;flex:1}
 /* Chrome/Edge/Safari: custom bar with no arrow buttons, kept clear of the rounded corners.
    (Setting the standard scrollbar-width/-color would make Chrome ignore these, so those are Firefox-only below.) */
-dialog.float .sheet::-webkit-scrollbar{width:12px}
-dialog.float .sheet::-webkit-scrollbar-button{display:none;width:0;height:0}
-dialog.float .sheet::-webkit-scrollbar-track{background:transparent;margin:18px 0}
-@supports not selector(::-webkit-scrollbar){dialog.float .sheet{scrollbar-width:thin;scrollbar-color:var(--line) transparent}}
-dialog.float .sheet::-webkit-scrollbar-thumb{background:var(--line);border-radius:12px;border:4px solid var(--surface)}
-dialog.float .sheet::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+dialog.float .sheet::-webkit-scrollbar,#dlg .cs-main::-webkit-scrollbar,#dlg .cs-side::-webkit-scrollbar,.ui-split .ui-nav::-webkit-scrollbar,.ui-split .ui-page::-webkit-scrollbar{width:12px}
+dialog.float .sheet::-webkit-scrollbar-button,#dlg .cs-main::-webkit-scrollbar-button,#dlg .cs-side::-webkit-scrollbar-button,.ui-split .ui-nav::-webkit-scrollbar-button,.ui-split .ui-page::-webkit-scrollbar-button{display:none;width:0;height:0}
+dialog.float .sheet::-webkit-scrollbar-track,#dlg .cs-main::-webkit-scrollbar-track,#dlg .cs-side::-webkit-scrollbar-track,.ui-split .ui-nav::-webkit-scrollbar-track,.ui-split .ui-page::-webkit-scrollbar-track{background:transparent;margin:18px 0}
+@supports not selector(::-webkit-scrollbar){dialog.float .sheet,#dlg .cs-main,#dlg .cs-side,.ui-split .ui-nav,.ui-split .ui-page{scrollbar-width:thin;scrollbar-color:var(--line) transparent}}
+dialog.float .sheet::-webkit-scrollbar-thumb,#dlg .cs-main::-webkit-scrollbar-thumb,#dlg .cs-side::-webkit-scrollbar-thumb,.ui-split .ui-nav::-webkit-scrollbar-thumb,.ui-split .ui-page::-webkit-scrollbar-thumb{background:var(--line);border-radius:12px;border:4px solid var(--surface)}
+dialog.float .sheet::-webkit-scrollbar-thumb:hover,#dlg .cs-main::-webkit-scrollbar-thumb:hover,#dlg .cs-side::-webkit-scrollbar-thumb:hover,.ui-split .ui-nav::-webkit-scrollbar-thumb:hover,.ui-split .ui-page::-webkit-scrollbar-thumb:hover{background:var(--muted)}
 /* title bar: the window's name and a close button, fixed at the top; only the content below scrolls */
 .fbar{flex:none;display:flex;align-items:center;gap:12px;padding:12px 14px 12px 22px;background:var(--surface);border-bottom:1px solid var(--line);transition:box-shadow .2s}
 .fbar.scrolled{box-shadow:0 8px 16px -10px rgba(0,0,0,.7)}
@@ -662,18 +663,18 @@ select:hover,select:focus{background-image:linear-gradient(45deg,transparent 50%
 select::-ms-expand{display:none}
 dialog.float .skins{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
 @media (max-width:480px){dialog.float{max-height:calc(100% - 24px)} dialog.float .sheet{padding:14px 16px 20px}}
-.show{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:flex-start}
-.show .when{flex:none;width:48px;text-align:center;border:1px solid var(--line);border-radius:8px;padding:4px 0;line-height:1.15}
-.show .when b{display:block;font-family:var(--f-display);font-size:20px}
-.show .when span{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
-.show .what{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.show .what a{font-weight:600;text-decoration:none}
-.show .what a:hover{text-decoration:underline}
-.show .what .s{font-size:13px;color:var(--muted)}
-.show .tags{display:flex;gap:6px;flex-wrap:wrap}
-.show .tag.tcg{border-color:var(--light);color:var(--light)}
-.show .tag.new{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.show.past{opacity:.6}
+.shows-list .show{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.shows-list .show .when{flex:none;width:48px;text-align:center;border:1px solid var(--line);border-radius:8px;padding:4px 0;line-height:1.15}
+.shows-list .show .when b{display:block;font-family:var(--f-display);font-size:20px}
+.shows-list .show .when span{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.shows-list .show .what{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.shows-list .show .what a{font-weight:600;text-decoration:none}
+.shows-list .show .what a:hover{text-decoration:underline}
+.shows-list .show .what .s{font-size:13px;color:var(--muted)}
+.shows-list .show .tags{display:flex;gap:6px;flex-wrap:wrap}
+.shows-list .show .tag.tcg{border-color:var(--light);color:var(--light)}
+.shows-list .show .tag.new{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.shows-list .show.past{opacity:.8}
 @media (prefers-reduced-motion:reduce){.sleeve{transition:none}.sleeve:hover{transform:none}}
 /* Phones: compact sticky top bar, 2x2 stats, two-row filters, bigger tap targets */
 @media (max-width:640px){
@@ -704,7 +705,7 @@ dialog.float .skins{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
   .tools input[type=search]{flex:1 1 100%;padding:10px}
   .count{margin-left:0}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .sleeve{padding:8px}
+  .sleeve{padding:4px}
   .face .nm{font-size:15px}
   dialog{width:100%}
   .sheet{padding:16px 16px 32px;gap:16px}
@@ -877,8 +878,8 @@ body.drag-shop,body.drag-shop *{cursor:grabbing!important}
 
 /* ---------- summary block (top of the page, sets menu, Stats): one box, figures divided by thin lines,
    every figure on the same three lines (label, number, note) so the columns line up ---------- */
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.stats .stat{background:var(--surface);border:0;border-radius:0;padding:14px 18px;display:grid;grid-template-rows:auto auto auto;align-content:start;gap:4px;min-width:0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-block:1px solid var(--line);overflow:hidden}
+.stats .stat{background:var(--bg);border:0;border-radius:0;padding:14px 18px;display:grid;grid-template-rows:auto auto auto;align-content:start;gap:4px;min-width:0}
 .stats .stat .k{font-size:13px;letter-spacing:0;text-transform:none;color:var(--muted)}
 .stats .stat .v{font-size:26px}
 .stats .stat .s{display:flex;align-items:center;gap:8px;min-height:20px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -926,7 +927,7 @@ body.drag-shop,body.drag-shop *{cursor:grabbing!important}
 .fd-row b{font-family:var(--f-display);font-weight:700;font-size:16px;line-height:1.2}
 .fd-row small{display:block;font-size:13px;color:var(--muted);margin-top:2px;line-height:1.35}
 .fd-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
-.fd-tag{font-size:11px;letter-spacing:.03em;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.fd-tag{font-size:11px;padding:2px 7px;border-radius:4px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .fd-tag.own{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .fd-sethead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px}
 .fd-sethead h3{margin:0;font-family:var(--f-display);font-size:22px;line-height:1.15}
@@ -961,25 +962,29 @@ body.drag-shop,body.drag-shop *{cursor:grabbing!important}
 .pg-tools select{font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 .pg-tools .btn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .pg-sum{font-size:13px;color:var(--muted);margin:10px 0 0;line-height:1.45}
-.pg-spreads{display:flex;flex-direction:column;gap:26px;margin-top:16px}
-.pg-spread{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;max-width:980px;width:100%;margin-inline:auto}
+.pg-spreads{display:flex;flex-direction:column;gap:40px;margin-top:24px}
+.pg-spread{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;max-width:980px;width:100%;margin-inline:auto;border-radius:6px;
+  box-shadow:0 22px 40px -18px rgba(0,0,0,.85),0 0 0 7px color-mix(in srgb,var(--bg) 55%,#000),0 0 0 8px var(--line)}
 @media (min-width:1500px){.pg-spread{max-width:min(1160px,calc((100vh - 160px) * 1.45))}}   /* big screens: a bit bigger, centered, still fits the window's height */
-.pg-side{padding:14px;background:var(--surface);border:1px solid var(--line);min-width:0}
-.pg-spread .pg-side:first-child{border-radius:12px 0 0 12px;border-right-width:3px}
-.pg-spread .pg-side:last-child{border-radius:0 12px 12px 0}
+.pg-side{padding:16px;background:color-mix(in srgb,var(--surface) 55%,#050407);min-width:0}
+.pg-spread .pg-side:first-child{border-radius:4px 0 0 4px;box-shadow:inset -26px 0 24px -20px rgba(0,0,0,.85)}
+.pg-spread .pg-side:last-child{border-radius:0 4px 4px 0;box-shadow:inset 26px 0 24px -20px rgba(0,0,0,.85),inset 1px 0 0 rgba(255,255,255,.06)}
 .pg-side.cover{display:grid;place-items:center;color:var(--muted);font-size:13px;background:repeating-linear-gradient(135deg,var(--bg) 0 10px,var(--surface) 10px 20px)}
 .pg-side.cover b{font-family:var(--f-display);font-size:24px;color:var(--ink);line-height:1.15}
 .pg-side.cover span{font-size:13px}
-.pg-grid{display:grid;gap:8px}
-.pk{position:relative;aspect-ratio:63/88;border-radius:6px;background:var(--bg);border:1px solid var(--line);overflow:hidden;cursor:pointer;padding:0;font:inherit;color:inherit;min-width:0}
-.pk img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none;user-select:none}
+.pg-grid{display:grid;gap:5px}
+.pk{position:relative;aspect-ratio:63/88;border-radius:3px;background:#0b0a0f;border:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),inset 0 2px 5px rgba(0,0,0,.8);overflow:hidden;cursor:pointer;padding:0;font:inherit;color:inherit;min-width:0}
+.pk img{position:absolute;inset:3.5%;width:93%;height:93%;border-radius:4.5%/3.2%;box-shadow:0 1px 3px rgba(0,0,0,.8);object-fit:cover;-webkit-user-drag:none;user-select:none}
+/* light on the plastic, over the card */
+.pk::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(112deg,rgba(255,255,255,.13),rgba(255,255,255,.05) 24%,transparent 24.5% 70%,rgba(255,255,255,.05))}
+.pk:has(img) :is(.pk-nm,.pk-no){display:none}   /* the card shows its own name and number; these are for cards with no picture */
 .pg-arr .pk{user-select:none;-webkit-user-select:none}
 .pk .pk-nm{position:absolute;inset:auto 0 0 0;padding:14px 5px 4px;font-size:11px;font-weight:600;line-height:1.15;background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff;text-align:left}
 .pk .pk-no{position:absolute;top:4px;left:5px;font-family:var(--f-mono);font-size:10px;color:var(--muted)}
 .pk.need img{filter:grayscale(1);opacity:.45}
-.pk.need::after{content:attr(data-price);position:absolute;top:5px;right:5px;font-family:var(--f-mono);font-size:10px;padding:1px 5px;border-radius:999px;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.pk.need::after{content:attr(data-price);position:absolute;z-index:2;left:50%;bottom:8%;transform:translateX(-50%);font-family:var(--f-mono);font-size:11px;padding:2px 6px;border-radius:2px;background:rgba(8,7,11,.86);color:#fff}
 .pk.need[data-price=""]::after{display:none}
-.pk.gap{border-style:dashed;background:transparent;cursor:default}
+.pk.gap{cursor:default}
 .pg-arr .pk,.pg-arr .pk.gap{cursor:grab}
 .pk.sel{outline:3px solid var(--dark);outline-offset:2px;z-index:1}
 .pk.hit{outline:3px dashed var(--light);outline-offset:2px}
@@ -1010,8 +1015,8 @@ body.drag-shop,body.drag-shop *{cursor:grabbing!important}
 .dspot .dspot-go{flex:none;color:var(--muted);font-size:16px;line-height:1}   /* › = goes to another screen in the binder (↗ means it leaves the app) */
 @media (max-width:640px){
   .views button{font-size:13px;padding:10px 4px}
-  .pg-side{padding:10px;border-radius:12px!important;border-right-width:1px!important}
-  .pg-grid{gap:6px}
+  .pg-side{padding:10px;border-radius:6px!important;box-shadow:0 0 0 1px var(--line)}
+  .pg-grid{gap:4px}
   .pg-tools select{flex:1 1 140px}
 }
 /* ---------- Pages: inside cover in the style of the vintage set binders (v3.9.2) ---------- */
@@ -1025,16 +1030,16 @@ body.drag-shop,body.drag-shop *{cursor:grabbing!important}
     radial-gradient(circle at 18% 70%,rgba(255,255,255,.5) 0 2px,transparent 3px),radial-gradient(circle at 80% 30%,rgba(255,255,255,.5) 0 2px,transparent 3px),
     radial-gradient(circle at 70% 84%,rgba(255,255,255,.45) 0 1.5px,transparent 2.5px),radial-gradient(circle at 30% 22%,rgba(255,255,255,.45) 0 1.5px,transparent 2.5px)}
 .vb-scene{position:absolute;inset:0;z-index:0;overflow:hidden}
-.vb-scene>div{position:absolute;left:50%;top:50%;height:100%;aspect-ratio:1.645;transform:translate(-50%,-50%);filter:blur(7px) saturate(1.2) brightness(.95)}
+.vb-scene>div{position:absolute;left:50%;top:50%;height:100%;aspect-ratio:1.645;transform:translate(-50%,-50%);filter:blur(3px) saturate(.9) brightness(.7)}
 .vb-scene img{display:block;width:128.2%;max-width:none;margin:-22.4% 0 0 -14.1%}
 .vb-scene::after{content:"";position:absolute;inset:0;
   background:radial-gradient(ellipse at 50% 42%,transparent 40%,rgba(0,0,0,.35) 100%),linear-gradient(transparent 55%,rgba(0,0,0,.35))}
 .vb-logo{position:absolute;z-index:2;left:50%;bottom:72px;transform:translateX(-50%);max-width:82%;max-height:110px;object-fit:contain;
-  filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+  filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}
 .vb-name{position:absolute;z-index:2;left:16px;right:16px;bottom:72px;text-align:center;font-family:var(--f-display);font-weight:800;font-size:34px;line-height:1;color:#fff;
   text-shadow:0 2px 0 var(--v4),0 0 2px var(--v4),0 8px 16px rgba(0,0,0,.45)}
 .vb-mon{position:absolute;z-index:1;left:50%;top:42%;width:84%;height:56%;transform:translate(-50%,-50%);object-fit:contain;
-  filter:drop-shadow(0 0 3px rgba(255,255,255,.95)) drop-shadow(0 0 10px rgba(255,255,255,.55)) drop-shadow(0 10px 14px rgba(0,0,0,.4));-webkit-user-drag:none;user-select:none}
+  filter:drop-shadow(0 14px 14px rgba(0,0,0,.55));-webkit-user-drag:none;user-select:none}
 .vb-mon.no-art{display:none}
 .vb-cover.no-mon .vb-scene>div{filter:none}
 .vb-pick .vb-dot.card{width:211%;height:auto;max-width:none;padding:0;margin:-36.8% 0 0 -55.7%;object-fit:initial}   /* the card's art box fills the button */
@@ -1044,7 +1049,7 @@ body.drag-shop,body.drag-shop *{cursor:grabbing!important}
   border:2px solid rgba(255,255,255,.85);box-shadow:0 2px 6px rgba(0,0,0,.3);opacity:.75}
 .vb-pick button[aria-pressed="true"]{opacity:1;border-color:var(--v4);box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.3)}
 .vb-pick .vb-dot{display:block;width:100%;height:100%;object-fit:contain;padding:3px;box-sizing:border-box}
-@media (min-width:760px){.pg-side.cover.vb-cover{min-height:0;border-radius:12px 0 0 12px}}
+@media (min-width:760px){.pg-side.cover.vb-cover{min-height:0;border-radius:4px 0 0 4px}}
 /* ---------- Home: a shelf of your binders (v3.10) ---------- */
 body.at-home > .wrap:not(.home){display:none}
 body.at-show > .wrap:not(.show){display:none}
@@ -1208,17 +1213,24 @@ a.psa-scan{text-decoration:none}
 .hm-find .btn{height:46px;border-radius:12px;padding:0 18px}
 .hm-h{display:flex;align-items:center;gap:12px;margin:6px 0 10px}
 .hm-h h2{flex:1;margin:0}
+.hm-h .eyebrow{font:700 18px/1.2 var(--f-display);color:var(--ink)}
 .hm-h .hm-add{padding:6px 12px;font-size:13px;min-height:36px}   /* small button by "Your binders"; the big tile only shows with no binders */
 .hm-add svg{width:14px;height:14px}
 .hm-link{border:0;background:none;padding:4px 0;font:inherit;font-size:13px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .hm-shelf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media (min-width:640px){.hm-shelf{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (min-width:900px){.hm-shelf{grid-template-columns:repeat(5,minmax(0,1fr))}}
-.bk{--v1:#e9e6dc;--v2:#a9a497;position:relative;display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;aspect-ratio:3/4;isolation:isolate;cursor:pointer;
+.bk{--v1:#e9e6dc;--v2:#a9a497;position:relative;display:block;width:100%;padding:0;border:0;border-radius:3px 9px 9px 3px;overflow:hidden;aspect-ratio:3/4;isolation:isolate;cursor:pointer;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset -1px 0 0 rgba(0,0,0,.35),0 1px 1px rgba(0,0,0,.5),0 10px 18px -6px rgba(0,0,0,.7);
   background:linear-gradient(115deg,var(--v2),var(--v1) 75%);font:inherit;color:#fff;text-align:left}
 .bk::before{content:"";position:absolute;inset:-30%;z-index:-1;pointer-events:none;
   background:repeating-conic-gradient(from 8deg at 50% 50%,rgba(255,255,255,.5) 0 2deg,transparent 2deg 9deg,rgba(255,255,255,.25) 9deg 12deg,transparent 12deg 21deg);
   -webkit-mask:radial-gradient(circle,#000 0 12%,transparent 60%);mask:radial-gradient(circle,#000 0 12%,transparent 60%)}
+.bk::before{opacity:.45}
+/* the spine and hinge down the left side, and light falling across the cover */
+.bk:not(.add)::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:
+  linear-gradient(90deg,rgba(0,0,0,.42) 0,rgba(0,0,0,.12) 3%,rgba(255,255,255,.2) 5%,rgba(0,0,0,.05) 7.5%,rgba(0,0,0,.5) 8.6%,rgba(255,255,255,.16) 9.6%,transparent 12%),
+  linear-gradient(105deg,rgba(255,255,255,.12),transparent 38%,rgba(0,0,0,.16))}
 .bk:focus-visible{outline:3px solid var(--dark);outline-offset:2px}
 /* ---------- binder cover backgrounds: Edit on My binders picks one (this device) ----------
    Sunburst is the original; the rest swap the rays for a different background. Previews in the picker use .cvp.cv-<style>. */
@@ -1236,10 +1248,10 @@ a.psa-scan{text-decoration:none}
 .cover-opt .bk{pointer-events:none}
 .cover-opt .bk .ring,.cover-opt .bk .bk-work{display:none}
 .cover-opt .bk .bk-nm span{display:none}
-.bk .bk-mon{position:absolute;left:50%;top:43%;width:86%;height:62%;transform:translate(-50%,-50%);object-fit:contain;
-  filter:drop-shadow(0 0 2px #fff) drop-shadow(0 6px 8px rgba(0,0,0,.35));transition:transform .2s ease}
+.bk .bk-mon{position:absolute;left:54%;top:43%;width:86%;height:62%;transform:translate(-50%,-50%);object-fit:contain;
+  filter:drop-shadow(0 7px 7px rgba(0,0,0,.45));transition:transform .2s ease}
 .bk:hover .bk-mon{transform:translate(-50%,-52%) scale(1.03)}
-.bk .bk-nm{position:absolute;left:0;right:0;bottom:0;padding:26px 10px 9px;background:linear-gradient(transparent,rgba(0,0,0,.75))}
+.bk .bk-nm{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:26px 10px 9px 13%;background:linear-gradient(transparent,rgba(0,0,0,.75))}
 .bk .bk-nm b{display:block;font-family:var(--f-display);font-size:16px;line-height:1.1}
 .bk .bk-nm span{font-size:12px;opacity:.85}
 .bk .bk-logo{display:block;max-width:82%;max-height:46px;object-fit:contain;object-position:left bottom;margin-bottom:3px;
@@ -1250,12 +1262,10 @@ a.psa-scan{text-decoration:none}
   filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 3px 6px rgba(0,0,0,.45))}
 .bk .bk-nm.has-logo{padding-top:34px}
 @media (min-width:900px){.bk .bk-logo{max-height:54px;--logo-a:98px}}
-.bk .ring{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:600 11px var(--f-mono);color:#fff;
-  background:conic-gradient(#fff calc(var(--p)*1%),rgba(255,255,255,.28) 0)}
-.bk .ring::before{content:"";position:absolute;inset:4px;border-radius:50%;background:rgba(0,0,0,.55)}
+.bk .ring{position:absolute;z-index:2;top:0;right:12px;min-width:34px;height:38px;padding:0 5px;border-radius:0 0 3px 3px;display:grid;place-items:center;font:600 11px var(--f-mono);color:#fff;background:rgba(12,10,16,.82)}   /* a ribbon with how complete the binder is */
 .bk .ring i{position:relative;font-style:normal}
 :root[data-private] .bk .ring{display:none}
-.bk.add{background:var(--surface);border-style:dashed;color:var(--muted);display:grid;place-items:center;text-align:center;font-size:14px}
+.bk.add{background:var(--surface);border:1px dashed var(--line);box-shadow:none;color:var(--muted);display:grid;place-items:center;text-align:center;font-size:14px}
 .bk.add::before{display:none}
 .bk.add svg{width:28px;height:28px;display:block;margin:0 auto 6px}
 .hm-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
@@ -1300,7 +1310,7 @@ dialog .sheet .seg:not(.dtabs) button{flex:1;text-align:center}
   dialog .row-end .btn,dialog .sheet-foot .btn{flex:1}
   dialog .sheet-foot>a{flex-basis:100%;margin:0}
 }
-@media (max-width:640px){.home .hm-top{padding-top:10px}}   /* phones: the binder header has its own top spacing; match it */
+@media (max-width:640px){.home .hm-top,.show .hm-top{padding-top:10px}}   /* phones: the binder header has its own top spacing; match it */
 /* Launch screen for the installed app: the app icon until the binder is ready (v3.15.2) */
 #splash{display:none}
 /* pulling down at the top of the page doesn't reload it (use Settings > About > Reload the app instead) */
@@ -1397,9 +1407,9 @@ dialog.tip.float{width:min(460px,calc(100% - 32px))}
 @keyframes tipUp{from{transform:translateY(100%)}}
 
 /* Big binders: cards off screen aren't drawn until you scroll to them. The sizes are a card's inner height at each screen size, so the page doesn't jump while you scroll. */
-#grid .sleeve{content-visibility:auto;contain-intrinsic-size:auto 272px}
-@media (max-width:640px){#grid .sleeve{contain-intrinsic-size:auto calc((100vw - 42px)*.6985 + 30px)}}
-@media (min-width:3000px){#grid .sleeve{contain-intrinsic-size:auto 393px}}
+#grid .sleeve{content-visibility:auto;contain-intrinsic-size:auto 300px}
+@media (max-width:640px){#grid .sleeve{contain-intrinsic-size:auto calc((100vw - 42px)*.6985 + 59px)}}
+@media (min-width:3000px){#grid .sleeve{contain-intrinsic-size:auto 420px}}
 
 /* Card window: previous / next arrows sit beside the close icon */
 .fbar .cnav[hidden]{display:none}
@@ -1427,3 +1437,18 @@ dialog.tip.float{width:min(460px,calc(100% - 32px))}
 #selBtn{flex:none;display:inline-flex;gap:8px;align-items:center}
 #selBtn svg{width:18px;height:18px}
 @media (max-width:640px){#selBtn{height:42px;width:42px;padding:0;justify-content:center}#selBtn span{display:none}}   /* phones: just the check mark, so the search box keeps its room */
+/* Phones: small buttons get a finger-sized spot (v4.12) */
+@media (max-width:640px){
+  .sleeve .meta{align-items:center}
+  .sleeve button.tag{position:relative;min-height:32px;padding:6px 12px;font-size:12px}
+  .sleeve button.tag::after{content:"";position:absolute;inset:-6px -8px -8px}
+  .fclose{width:44px;height:44px}
+  table.shop .btn,.buylist :is(.ed,.x){min-height:44px}
+  .buylist .x{min-width:36px}
+}
+/* Very wide screens: the shopping list keeps a card's name and price close together, and the card window uses the room */
+#vShop :is(.table-wrap,.shop-head,.budget-msg){max-width:1100px}
+@media (min-width:2000px){
+  dialog#dlg.float{width:1200px;max-height:min(90vh,1120px)}
+  dialog#dlg.float .sheet.card-sheet{grid-template-columns:420px minmax(0,1fr)}
+}
