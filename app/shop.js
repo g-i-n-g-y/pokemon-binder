@@ -148,6 +148,7 @@ function drawShop(){
     const tdN=document.createElement("td");
     const nb=document.createElement("button"); nb.type="button"; nb.className="nm"; nb.textContent=c.name; nb.onclick=()=>openCard(c.n);
     const sub=document.createElement("span"); sub.className="sub"; sub.textContent=(c.set?c.set+" · ":"")+label(c)+" · "+(c.rarity||"");
+    if(isChase(c.n)) nb.append(chaseEl());
     tdN.append(nb,sub);
     const tdP=document.createElement("td"); tdP.className="num"; tdP.textContent=pr?money(pr):"–";
     const tdT=document.createElement("td"); tdT.className="num hide-sm c-trend"; tdT.append(trendEl(trend(c.n)));

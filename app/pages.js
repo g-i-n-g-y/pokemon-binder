@@ -82,8 +82,8 @@ function pocket(n, i, L){
     const im=document.createElement("img"); im.alt=""; im.loading="lazy"; im.decoding="async"; im.draggable=false; im.src=base()+"/img/"+enc(n)+".png";
     im.onerror=()=>{ if(!im.dataset.r && c.img){ im.dataset.r=1; im.src=smallImg(c.img); } else im.remove(); };
     const nm=document.createElement("span"); nm.className="pk-nm"; nm.textContent=c.name;
-    b.append(no,im,nm);
-    b.setAttribute("aria-label",c.name+" "+label(c)+(priv ? "" : ", "+(own?"owned":"needed")));
+    b.append(no,im,nm); if(isChase(n)) b.append(chaseEl());
+    b.setAttribute("aria-label",c.name+" "+label(c)+(priv ? "" : ", "+(own?"owned":"needed")+(isChase(n)?", chase card":"")));
   }
   if(i===pg.sel) b.classList.add("sel");
   if(n && n===pg.flash) b.classList.add("flash");

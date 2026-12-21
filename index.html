@@ -66,6 +66,7 @@
       <button type="button" data-v="all" aria-pressed="true">All</button>
       <button type="button" data-v="own" aria-pressed="false">Owned</button>
       <button type="button" data-v="need" aria-pressed="false">Need</button>
+      <button type="button" data-v="chase" aria-pressed="false" title="The cards you starred as most wanted">Chase</button>
     </div>
     <select id="fRar" aria-label="Rarity"><option value="">All rarities</option></select>
     <select id="fSort" aria-label="Sort">
@@ -379,7 +380,7 @@
         <h2 id="dName"></h2>
         <div class="note" id="dRar"></div>
         <button class="dspot" type="button" id="dSpot" hidden></button>
-        <div class="cs-own own-only" id="dOwn"></div>
+        <div class="own-row"><div class="cs-own own-only" id="dOwn"></div><button class="chase-btn" type="button" id="dChase" aria-pressed="false" hidden></button></div>
       </div>
       <div class="links" id="dLinks"></div>
     </aside>

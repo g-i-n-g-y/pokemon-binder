@@ -73,6 +73,10 @@ const tint = c => /Shining|Secret|Star/.test(c.rarity) || isSecret(c) ? "t-shine
 const cat = c => c.set ? c.set : (c.rarity || "Unlisted") + (c.type==="Trainer" ? " · Trainer" : c.type==="Energy" ? " · Energy" : "");
 const rec = n => state.own[n] || {};
 const qty = n => Number(rec(n).qty)||0;
+// Chase cards: a star on the cards you want most. It's kept when you get the card, but only shows while you still need it.
+const isChase = n => !isPrivate() && !!rec(n).chase && qty(n)===0;
+const STAR_SVG='<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.7 6.2.8-4.6 4.3 1.2 6.2L12 17l-5.5 3 1.2-6.2L3.1 9.5l6.2-.8z"/></svg>';
+function chaseEl(){ const s=document.createElement("span"); s.className="chase"; s.innerHTML=STAR_SVG; s.title="Chase card"; s.setAttribute("role","img"); s.setAttribute("aria-label","Chase card"); return s; }
 const basePrice = n => (state.prices[n]||[0])[0] || 0;
 const condPrice = (n,c) => { const i=state.info[n]; const v=i && i.cond && i.cond[c]; return v ? v[0] : 0; };
 // Owned cards with a condition set use that condition's average; everything else uses the main price from Settings.

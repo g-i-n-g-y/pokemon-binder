@@ -89,7 +89,7 @@ const tiles=new Map(); let tileSid=null;
 function tileFor(c, sw){
   const q=qty(c.n), pr=priceOf(c.n), tr=sw ? null : trend(c.n), big=tr && Math.abs(tr.pct)>=5;
   const fixed=[c.name,label(c),c.custom?"custom":tint(c),c.rarity,c.set,c.img,showEd].join("|");
-  const live=[q,pr,sw,big ? tr.pct.toFixed(2)+tr.span : ""].join("|");
+  const ch=isChase(c.n), live=[q,pr,sw,ch,big ? tr.pct.toFixed(2)+tr.span : ""].join("|");
   let b=tiles.get(c.n);
   if(!b || b._fixed!==fixed){
     b=document.createElement("div"); b.dataset.n=c.n; b._fixed=fixed; b._live=null; tiles.set(c.n,b);
@@ -104,11 +104,12 @@ function tileFor(c, sw){
     const p=document.createElement("span"); p.className="price"; const t=document.createElement("button"); t.type="button"; m.append(p,t);
   }
   if(!b.firstChild.querySelector("img")) b.firstChild.append(cardImg(c));   // it didn't load last time: try again
-  const f=b.firstChild, al=c.name+" "+label(c)+(selOn?" select":" details"); if(f.getAttribute("aria-label")!==al) f.setAttribute("aria-label",al);
+  const f=b.firstChild, al=c.name+" "+label(c)+(ch?", chase card,":"")+(selOn?" select":" details"); if(f.getAttribute("aria-label")!==al) f.setAttribute("aria-label",al);
   if(selOn) f.setAttribute("aria-pressed",String(selected.has(c.n))); else if(f.hasAttribute("aria-pressed")) f.removeAttribute("aria-pressed");
   const cls="sleeve"+(q>0?"":" need")+(selOn && selected.has(c.n)?" sel":""); if(b.className!==cls) b.className=cls;
   if(b._live!==live){
     b._live=live; const [p,t]=b.lastChild.children;
+    const st=b.querySelector(":scope>.chase"); if(ch && !st) b.firstChild.after(chaseEl()); else if(!ch && st) st.remove();
     p.textContent=pr ? money(pr) : "–"; if(sw) p.append(staleEl(sw)); else if(big) p.append(trendEl(tr,true));
     t.className="tag"+(q>0?" own":""); t.textContent=q>0 ? (q>1?"Owned ×"+q:"Owned") : "Need";
     t.title=q>0 ? "Tap to mark as needed. Press and hold to add another copy." : "Tap to mark as owned";
@@ -125,6 +126,7 @@ function render(){
   let list=state.cards.filter(c=>{
     if(state.filter==="own" && qty(c.n)===0) return false;
     if(state.filter==="need" && qty(c.n)>0) return false;
+    if(state.filter==="chase" && !isChase(c.n)) return false;
     if(state.rar && cat(c)!==state.rar) return false;
     if(state.q && !matchQ(c, state.q)) return false;
     return true;
@@ -146,7 +148,8 @@ function render(){
   }
   else if(!list.length && state.cards.length){   // filters hide everything: say why, with a way back to all cards
     const owned=state.cards.filter(c=>qty(c.n)>0).length, only=!state.q && !state.rar;
-    const text = only && state.filter==="own" && !owned ? "You haven't marked any cards owned here yet. Tap Need on a card to mark it owned."
+    const text = only && state.filter==="chase" ? "No chase cards here right now. Open a card you still need and tap Chase to star it."
+      : only && state.filter==="own" && !owned ? "You haven't marked any cards owned here yet. Tap Need on a card to mark it owned."
       : only && state.filter==="need" && owned===state.cards.length ? "You own every card in this binder."
       : state.q ? "No cards match “"+state.q+"”."+(state.filter!=="all"||state.rar ? " Some filters are on too." : "")
       : "No cards match these filters.";
@@ -167,7 +170,7 @@ function render(){
 }
 // ---------- phone filters panel ----------
 // It drives the same controls as the desktop toolbar (fOwn, fRar, fSort), so both stay in sync.
-const OWN_LABELS={all:"All",need:"Need",own:"Owned"};
+const OWN_LABELS={all:"All",need:"Need",own:"Owned",chase:"Chase"};
 function activeFilters(){ return (state.filter!=="all")+(!!state.rar)+(state.sort!=="num"); }
 function filterSummary(shown){
   const parts=[]; if(state.filter!=="all") parts.push(OWN_LABELS[state.filter]); if(state.rar) parts.push(state.rar);
@@ -193,7 +196,7 @@ function clearFilters(){
 function setOwnFilter(v){ state.filter=v; [...$("fOwn").children].forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===v)); render(); }
 function chip(label, on, fn){ const b=document.createElement("button"); b.type="button"; b.className="chip"; b.textContent=label; b.setAttribute("aria-pressed",on); b.onclick=fn; return b; }
 function drawFilterSheet(shown){
-  const own=$("fsOwn"); own.replaceChildren(...["all","need","own"].map(v=>{ const b=document.createElement("button"); b.type="button"; b.textContent=OWN_LABELS[v]; b.setAttribute("aria-pressed",state.filter===v); b.onclick=()=>setOwnFilter(v); return b; }));
+  const own=$("fsOwn"); own.replaceChildren(...["all","need","own","chase"].map(v=>{ const b=document.createElement("button"); b.type="button"; b.textContent=OWN_LABELS[v]; b.setAttribute("aria-pressed",state.filter===v); b.onclick=()=>setOwnFilter(v); return b; }));
   $("fsRarLbl").textContent=isMulti(state.sid) ? "Set" : "Rarity";
   $("fsRar").replaceChildren(...[...$("fRar").options].map(o=>chip(o.value ? o.textContent : "All", state.rar===o.value, ()=>{ $("fRar").value=o.value; state.rar=o.value; render(); })));
   $("fsSort").replaceChildren(...[...$("fSort").options].map(o=>chip(o.textContent.replace(/^Sort: /,"").replace(/^./,c=>c.toUpperCase()), state.sort===o.value, ()=>{ $("fSort").value=o.value; state.sort=o.value; render(); })));

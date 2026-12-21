@@ -180,7 +180,10 @@ function ownLine(n){
   el.textContent = q>0 ? "You own "+(q>1?q+" copies":"this card")+(c?" · "+c:"") : "Still needed";
   el.classList.toggle("have", q>0);
   $("dTabN").textContent = q>0 ? String(q) : "";
+  const s=$("dChase"), on=isChase(n);
+  s.hidden=q>0 || isPrivate(); s.setAttribute("aria-pressed", String(on)); s.innerHTML=STAR_SVG+"<span>Chase</span>"; s.setAttribute("aria-label","Chase card"); s.title=on ? "One of your most wanted. Tap to take the star off" : "Star this as one of your most wanted";
 }
+$("dChase").onclick=()=>{ const n=state.open; if(n!=null) save({chase:rec(n).chase ? undefined : true}); };
 matchMedia("(min-width:760px)").addEventListener("change",()=>{ if($("dlg").open) setCardTab(cardTab); });
 $("dTabs").addEventListener("click",e=>{ const b=e.target.closest("button[data-tab]"); if(b) setCardTab(b.dataset.tab); });
 const shortDay = d => d ? new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}) : "";

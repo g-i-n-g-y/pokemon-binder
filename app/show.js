@@ -58,7 +58,7 @@ function goHome(){ if(location.hash) history.pushState(null,"",location.pathname
 // One list of every card you still need from the binders you're working on, with a big "Got it" to log a buy.
 // Works with no signal: the list comes from the saved copy, and buys wait on the phone like other offline changes.
 const atShow = () => document.body.classList.contains("at-show");
-let showData=null, showSort=["cheap","dear","set","page"].includes(recall("nd-show-sort")) ? recall("nd-show-sort") : "cheap", showLimit=150;
+let showData=null, showSort=["cheap","dear","set","page"].includes(recall("nd-show-sort")) ? recall("nd-show-sort") : "cheap", showLimit=150, showChase=false;   // showChase: only the cards you starred
 // Where a needed card sits in its binder's pages: the exact order this device last showed for that binder
 // (saved when a binder opens or its pages change), else the server's saved layout.
 function rememberSlots(){ try{ if(!state.sid) return; const L=pageLayout(); store("nd-slots-"+state.sid, JSON.stringify({pk:L.pk, s:L.slots})); }catch(_){} }
@@ -127,10 +127,13 @@ function drawShowView(err){
   else { const sp=document.createElement("span"); sp.className="all"; sp.textContent="All binders"; chips.append(sp); }
   const ch=document.createElement("button"); ch.type="button"; ch.className="sw-change"; ch.textContent="Change"; ch.setAttribute("aria-label","Change which binders you're working on"); ch.onclick=openPick; chips.append(ch);
   let cards=showCards();
+  const stars=isPrivate() ? 0 : cards.filter(c=>c.chase).length; if(!stars) showChase=false;
+  if(stars){ const cb=document.createElement("button"); cb.type="button"; cb.className="chase-btn"; cb.innerHTML=STAR_SVG+"<span>Chase cards "+stars+"</span>"; cb.setAttribute("aria-pressed",String(showChase)); cb.onclick=()=>{ showChase=!showChase; showLimit=150; drawShowView(); }; chips.append(cb); }
   $("swNeed").textContent=cards.length;
   $("swFin").textContent=money0(cards.reduce((a,c)=>a+(c.price||0),0));
   const loc=showBoughtLocal(), n=(showData.bought||0)+loc.length, spent=(showData.spent||0)+loc.reduce((a,p)=>a+(Number(p.purchase.price)||0),0);
   $("swSpent").textContent=money0(spent); $("swSpentL").textContent="Bought today"+(n?" · "+n:"");
+  if(showChase) cards=cards.filter(c=>c.chase);
   const q=$("swQ").value.trim().toLowerCase();
   if(q){
     const numQ=/^#?\d+[a-z]?(\/\d*)?$/i.test(q) ? normNum(q.replace(/^#/,"").split("/")[0]) : null;
@@ -143,7 +146,7 @@ function drawShowView(err){
   else cards.sort((a,b)=>(a.price||1e9)-(b.price||1e9));
   if(!cards.length){
     const e=document.createElement("div"); e.className="sw-empty";
-    e.textContent=q ? "No needed card matches that." : "Nothing left to buy in these binders. Nice!";
+    e.textContent=q ? (showChase ? "No chase card matches that." : "No needed card matches that.") : "Nothing left to buy in these binders. Nice!";
     list.append(e);
   }
   let anyStale=false;
@@ -166,7 +169,7 @@ function drawShowView(err){
     const th=document.createElement("button"); th.type="button"; th.className="th"; showThumb(c, th);
     th.setAttribute("aria-label","Show "+c.name+" bigger"); th.onclick=()=>zoomCard(c);
     const tx=document.createElement("div"); tx.className="tx";
-    const b=document.createElement("b"); b.textContent=c.name;
+    const b=document.createElement("b"); b.textContent=c.name; if(c.chase && !isPrivate()) b.append(chaseEl());
     const sm=document.createElement("small"); sm.textContent=(showSort==="set"||(showSort==="page"&&!multi) ? "" : c.set+" · ")+showNum(c);
     const pr=document.createElement("span"); pr.className="price"; pr.textContent=c.price ? money(c.price) : "No price yet";
     const st=showStale(c); if(st){ const i=document.createElement("i"); i.textContent=st; pr.append(staleEl(st[0].toUpperCase()+st.slice(1)), i); anyStale=true; }

@@ -227,7 +227,7 @@ dialog.cele::backdrop{background:transparent}
 .cs-id{display:flex;flex-direction:column;gap:4px;align-items:center}
 .cs-own{margin-top:6px;font-size:13px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
 .cs-own.have{color:var(--ink);border-color:var(--ink)}
-.dtabs{align-self:stretch;display:flex;position:sticky;top:0;z-index:3;box-shadow:0 -14px 0 6px var(--surface)}  /* tabs stay in reach while the tab below scrolls */
+.dtabs{align-self:stretch;display:flex;position:sticky;top:0;z-index:3;box-shadow:0 -10px 0 6px var(--surface)}  /* tabs stay in reach while the tab below scrolls */
 .dtabs button{flex:1}
 .tabn{margin-left:6px;font-size:12px;opacity:.75}
 .rs-h{display:none;margin:4px 0 -8px;font-size:12px;font-weight:500;color:var(--muted);}
@@ -1503,3 +1503,21 @@ dialog.tip.float{width:min(460px,calc(100% - 32px))}
 h1,#dlg .cs-id h2,.bk .bk-nm b,.sleeve .ed{overflow-wrap:anywhere;min-width:0}   /* a very long name wraps instead of widening the page */
 .btn[aria-disabled="true"]{opacity:.45;pointer-events:none}
 #stBackupSaved:empty{display:none}
+
+/* ---------- chase cards: the star on your most wanted ---------- */
+.chase{display:inline-block;width:15px;height:15px;margin-left:6px;vertical-align:-2px;color:#f0b93a}
+.chase svg,.chase-btn svg{display:block;width:100%;height:100%}
+.sleeve>.chase,.pk>.chase{position:absolute;z-index:2;margin:0;padding:4px;width:26px;height:26px;border-radius:50%;background:rgba(8,7,11,.86);pointer-events:none}
+.sleeve>.chase{top:10px;left:10px}
+.pk>.chase{top:4%;left:5%;width:22px;height:22px;padding:3px}
+.chase-btn{display:inline-flex;align-items:center;gap:7px;min-height:36px;margin-top:6px;padding:6px 12px 6px 10px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.chase-btn[hidden]{display:none}
+.own-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:6px}
+.own-row>.chase-btn,.own-row>.cs-own{margin-top:0}
+.chase-btn svg{flex:none;width:17px;height:17px;fill:none;color:var(--muted)}
+.chase-btn[aria-pressed="true"]{border-color:#f0b93a}
+.chase-btn[aria-pressed="true"] svg{fill:currentColor;color:#f0b93a}
+.sw-chips .chase-btn{margin:0 0 0 auto}
+.sw-chips .chase-btn span{padding:0;border:0;background:none}
+@media (hover:none){.chase-btn{min-height:44px}}
+@media (prefers-reduced-motion:no-preference){.chase-btn[aria-pressed="true"] svg{animation:selPop .18s ease-out}}

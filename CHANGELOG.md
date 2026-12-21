@@ -11,6 +11,7 @@ Versions up to v2.11 went up by 0.1 for every update, including small fixes, and
 The binder shows these in **Settings → About → Check for updates**.
 
 ## Unreleased
+- **New:** star the cards you want most. Open a card you still need and tap **Chase**. The star shows on the card in your binder, in **Pages**, on the shopping list and in card show mode. Pick **Chase** in the filters to see just those cards, or tap **Chase cards** in card show mode. The star goes away when you get the card, and privacy mode hides it.
 - **New:** cards and pages move instead of being swapped. Tap a card and it flies from its pocket into the card window, and back when you close it. On a phone, the picture and the binder pages follow your finger: let go early and they fall back, flick and they go on. Opening a binder grows its cover off the shelf, and while arranging, moved cards glide to their new pockets. If your phone or computer is set to reduce motion, all of this stays off.
 - **New look:** binders on the home page have a spine, pages have plastic pockets, and cards no longer sit in a box inside a box. Buttons on a phone are bigger and easier to tap.
 - Marking a card owned or needed only redraws that card, so pictures don't blink and the page doesn't jump. The next card's picture shows right away, then sharpens.
@@ -24,6 +25,7 @@ The binder shows these in **Settings → About → Check for updates**.
 - **Fix:** changing the shopping list order no longer resets your choices in **Upgrades**, and a search no longer follows you into the next binder.
 - **Settings:** a switch that couldn't be saved goes back, the market price switch says when it's saved, installing an update shows its progress, and **Import spreadsheet** says when you need to open a binder first.
 - With no binders yet, there's an **Add a binder** button. Very long names wrap instead of making the page too wide, and Neo cards in your own binders no longer offer reverse holo.
+- **Fix:** on a phone, the bottom edge of the picture in the card window is no longer cut off.
 
 ## v4.11 (November 7, 2026)
 - **New:** pick several cards at once. Tap the **Select** button (a check mark on a phone) next to the search box, or press and hold a card on a phone, then tap the cards you want. A bar at the bottom says how many you've picked and has **All shown** (every card the filters show), **Mark owned**, **Mark needed** and **Done**. **Mark owned** adds one copy dated today to each picked card that isn't owned yet, with **Undo**, and works with no signal like any other copy you add offline. **Mark needed** asks first and says how many purchase records it will remove. Press Esc, tap **Done** or leave the Cards tab to stop selecting.

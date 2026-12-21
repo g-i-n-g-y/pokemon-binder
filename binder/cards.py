@@ -877,6 +877,8 @@ def show_data():
                               "src": i.get("src", ""), "last": i.get("last", ""), "slot": slot.get(c["n"], 0),
                               "cond": i.get("cond") or {}, "recent": i.get("recent") or {}, "t30": t30, "t7": t7,
                               "h90": t.get("h90")})
+            if (coll.get(c["n"]) or {}).get("chase"):
+                cards_out[-1]["chase"] = True   # starred as one of your most wanted
         binders.append({"id": sid, "name": meta.get("name", sid), "need": need, "pk": pk})
     return {"picked": picked, "binders": binders, "cards": cards_out, "today": today,
             "bought": bought, "spent": round(spent, 2), "sellers": all_sellers(), "habit": pay_habit()}
