@@ -21,7 +21,7 @@ Also: custom cards for anything the card database is missing, upcoming card show
 
 ![The home page with a shelf of binders](screenshots/home.png)
 
-**The binder.** Owned cards in color, cards you still need in greyscale, with totals at the top and each card's price trend. Filter by owned or needed, rarity, or name, and sort by number, rarity, Pokédex number or value.
+**The binder.** Owned cards in color, cards you still need in greyscale, with totals at the top and each card's price trend. Filter by owned or needed, rarity, or name, and sort by number, price or biggest price change. (Pages can also be ordered by rarity or Pokédex number.)
 
 ![The binder's main page](screenshots/binder.png)
 
@@ -84,7 +84,7 @@ Stored in `data/` next to `server.py`:
 | `sets/<set id>/layout.json`, `logo.png` | Your Pages layout and cover pick, and the set's logo |
 | `pre-sqlite-<date>/` | Your old JSON files from before v3.0, set aside (not used any more) |
 
-Backups live in `backups/` and old versions in `previous/`, both next to `server.py`. Backups (Settings → Backup) are a zip of plain JSON files, so they open in any text editor and restore in both older and newer versions. To look inside `binder.db` itself, use a viewer like DB Browser for SQLite.
+Backups live in `backups/` and old versions in `previous/`, both next to `server.py`. Backups (Settings → Backup and import) are a zip of plain JSON files, so they open in any text editor and restore in both older and newer versions. To look inside `binder.db` itself, use a viewer like DB Browser for SQLite.
 
 ## Running it with Docker (Unraid example)
 
@@ -157,7 +157,7 @@ Then in **Settings → Prices → JustTCG prices**:
 | Setting | What it does |
 |---|---|
 | **Check key** | Tries the key (1 request) and shows how many requests are left today and this month |
-| **Use JustTCG for** (this binder) | **Off** (the default), **When I refresh** (only when you tap Refresh prices) or **Also nightly**. Only cards with no recent sales are asked about, 20 to a request, each at most once a week |
+| **Use JustTCG** (for the binder picked above it) | **Off** (the default), **When I refresh** (only when you tap Refresh prices) or **Also nightly**. Only cards with no recent sales are asked about, 20 to a request, each at most once a week |
 | **Most requests a month / a day** | The most the binder uses (600 and 25 to start). It also always leaves JustTCG's last 100 for the month unused |
 | **Chart history** (this binder) | Fills a year of chart history and says how many requests it needs first. A set binder gets 20 cards per request (all of Neo Destiny in about 7); other binders take 1 request per card you own. Each card is filled once, and the binder's own saved prices are never changed. A single card can also be filled from under its chart |
 
@@ -181,7 +181,7 @@ Settings → About shows the installed version, any update problem, and up to 3 
 
 Safety nets:
 - Before installing, the new version is test-started on its own with a copy of your data. If it has an error or doesn't start, nothing is installed and the current version keeps running.
-- A backup of your data is saved first (Settings → Backup → Saved on the server). A daily backup is also saved every day and the last 7 are kept.
+- A backup of your data is saved first (Settings → Backup and import → Saved on the server). A daily backup is also saved every day and the last 7 are kept.
 - The binder checks itself every 2 minutes and restarts if it stops answering for about 6 minutes. **Settings → About → Status** shows the last price check, last backup, storage used, free space and any problems in the last day. `/api/health` answers for outside uptime monitors.
 - The last 3 versions are kept in `previous/` next to `server.py`. Rolling back to a version from before v3.0 writes your data back out as the files it uses.
 - Each version lists the files it needs in its `server.py` (`APP_FILES`), so new files arrive with the update.

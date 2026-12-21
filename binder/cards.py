@@ -207,7 +207,10 @@ def clean_custom(raw):
     price = raw.get("price")
     if price not in (None, ""):
         try:
-            price = round(float(str(price).replace("$", "").replace(",", "")), 2)
+            text = str(price).replace("$", "").strip()
+            if re.fullmatch(r"\d*,\d{1,2}", text):
+                text = text.replace(",", ".")   # 1,50 is 1.50; 1,200 is 1200
+            price = round(float(text.replace(",", "")), 2)
         except ValueError:
             raise ValueError("The price should be a number, like 4.50")
         if not 0 < price < 1_000_000:

@@ -561,6 +561,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(400, {"error": "bad json"})
         sid, n = m.groups()
         with lock:
+            if not prices_ok(rec, read_json(sdir(sid, "collection.json"), {}).get(n)):
+                return self.send(400, {"error": "A purchase price doesn't look right"})
             collection_put(sid, n, rec)
         self.send(200, {"ok": True})
 

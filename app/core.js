@@ -14,6 +14,13 @@ const state = { serverName:"", slots:DEFAULT_SLOTS, slotOpts:null, defSlots:null
                 filter:"all", rar:"", sort:"num", q:"", ready:false, open:null };
 /** @type {(id: string) => any} any page element: an input, a dialog, a list... */
 const $ = id => document.getElementById(id);
+// A price typed by hand: "1,200" is 1200, "1,50" is 1.50. null when empty, NaN when it isn't a price.
+function readPrice(text){
+  let t=String(text==null ? "" : text).replace(/[$\s]/g,""); if(!t) return null;
+  if(/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(t)) t=t.replace(/,/g,""); else if(/^\d*,\d{1,2}$/.test(t)) t=t.replace(",",".");
+  if(!/^(\d+\.?\d*|\.\d+)$/.test(t)) return NaN;
+  const v=Math.round(Number(t)*100)/100; return v<1e7 ? v : NaN;
+}
 const money = v => v==null ? "–" : "$"+v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 const money0 = v => "$"+Math.round(v||0).toLocaleString("en-US");
 const store = (k,v) => { try{ v===undefined ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(_){} };

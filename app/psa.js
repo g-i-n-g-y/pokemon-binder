@@ -309,7 +309,7 @@ function openBuy(c){
 function drawBuyOffer(){
   const c=buyCard; if(!c) return;
   if(showData && showData.habit) habit=showData.habit;
-  const ask=parseFloat($("sbPrice").value.trim().replace(/^\$/,""));
+  const ask=readPrice($("sbPrice").value) ?? NaN;
   drawOffer($("sbOffer"), {ask, ref:offerRef(buyCond, (c.cond||{})[buyCond], (c.recent||{})[buyCond], c.price), t30:c.t30, stale:showStale(c),
     hist:offerHist(c.h90, c.price, c.t7)});
 }
@@ -318,8 +318,8 @@ $("sbClose").onclick=()=>$("swBuy").close();
 $("swBuy").addEventListener("click",e=>{ if(e.target===$("swBuy")) $("swBuy").close(); });
 $("sbSave").onclick=async()=>{
   const c=buyCard; if(!c) return;
-  const raw=$("sbPrice").value.trim().replace(/^\$/,""), price=raw==="" ? null : Math.round(parseFloat(raw)*100)/100;
-  if(raw!=="" && !(price>=0 && price<1e7)){ $("sbDelta").className="sb-delta over"; $("sbDelta").textContent="That price doesn't look right."; return; }
+  const price=readPrice($("sbPrice").value);
+  if(price!=null && isNaN(price)){ $("sbDelta").className="sb-delta over"; $("sbDelta").textContent="That price doesn't look right."; return; }
   const where=$("sbWhere").value.trim().slice(0,60); setTodayKey("nd-show-where", where);
   if(buyCond) store("nd-show-cond", buyCond);
   const purchase={id:newId(), d:todayStr(), price, where};

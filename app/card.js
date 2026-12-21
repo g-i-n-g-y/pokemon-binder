@@ -331,7 +331,7 @@ function offerConds(n){
   for(const k of ["NM","LP","MP","HP","DMG"]){ const b=document.createElement("button"); b.type="button"; b.textContent=k; b.setAttribute("aria-pressed", k===offerCond); b.onclick=()=>{ offerCond=offerCond===k?"":k; offerConds(n); drawCardOffer(n); }; cb.append(b); }
 }
 function drawCardOffer(n){
-  const i=state.info[n]||{}, ask=parseFloat($("oAsk").value.replace(/^\$/,""));
+  const i=state.info[n]||{}, ask=readPrice($("oAsk").value) ?? NaN;
   const t=trend(n,30), t7=trend(n,7);
   drawOffer($("oOut"), {ask, ref:offerRef(offerCond, (i.cond||{})[offerCond], (i.recent||{})[offerCond], basePrice(n)), t30:t?t.pct:null, stale:staleWhy(n),
     hist:offerHist((state.trends[n]||{}).h90, basePrice(n), t7?t7.pct:null)});
@@ -378,7 +378,7 @@ function findLinks(c){
   };
 }
 function openCard(n){
-  const c=state.cards.find(x=>x.n===n); if(!c) return; state.open=n;
+  const c=state.cards.find(x=>x.n===n); if(!c) return; flushNote(); state.open=n;
   const r=rec(n);
   const art=$("dArt"); art.hidden=false; art.dataset.r=""; art.alt=c.name; showArt(art, n);
   art.onerror=()=>{ if(!art.dataset.r && c.img){ art.dataset.r=1; art.src=c.img; } else art.hidden=true; $("dArtBtn").hidden=art.hidden; };
@@ -513,11 +513,11 @@ function dealCard(dir){   // the buttons and arrow keys: the next card slides in
 }
 $("dClose").onclick=closeCard;
 $("dlg").addEventListener("cancel",e=>{ if(e.target===$("dlg")){ e.preventDefault(); closeCard(); } });
-$("dlg").addEventListener("click",e=>{ if(e.target===$("dlg")) $("dlg").close(); });
+$("dlg").addEventListener("click",e=>{ if(e.target===$("dlg")) closeCard(); });
 
 let saveChain=Promise.resolve();
 function saveCard(n, patch, done, quiet){   // quiet: the caller redraws once after many saves (see redrawAfterSave)
-  const sid=state.sid;
+  const sid=state.sid, name=(state.cards.find(x=>x.n===n)||{name:"that card"}).name;
   if(isOffline()){ return offlineSave(n, patch, done); }   // no connection: only "owned" + a new purchase, kept on the phone
   const next={...rec(n),...patch}; delete next.ed; delete next.cost;
   if(Array.isArray(next.purchases)) next.qty=next.purchases.length;
@@ -526,8 +526,22 @@ function saveCard(n, patch, done, quiet){   // quiet: the caller redraws once af
   state.own[n]=next;
   if(!wasDone && allOwned() && celeOn() && !isPrivate()) setTimeout(()=>celebrate((state.set.name||"Your binder")+" · all "+state.cards.length+" cards"),350); if(!quiet) redrawAfterSave(n);
   saveChain=saveChain.then(()=>fetch("api/set/"+enc(sid)+"/card/"+enc(n),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(next)}))
-    .then(r=>{ if(!r.ok) throw 0; const s=state.sets.find(x=>x.id===sid); if(s){ s.owned=state.cards.filter(c=>qty(c.n)>0).length; } done&&done(true); })
-    .catch(()=>{ done&&done(false); const c=state.cards.find(x=>x.n===n); toast("Couldn't save "+(c?c.name:"that card")+".", "Try again", ()=>saveCard(n, patch, done)); });
+    .then(r=>{ if(!r.ok) throw 0; const s=state.sets.find(x=>x.id===sid); if(s && state.sid===sid){ s.owned=state.cards.filter(c=>qty(c.n)>0).length; } done&&done(true); })
+    .catch(()=>{ done&&done(false); toast("Couldn't save "+name+".", "Try again", ()=>saveTo(sid, {[n]:patch}, done)); });
+}
+// Save changes to cards in a named binder: {card: patch}. For anything that finishes later (Undo, Try again, a photo
+// upload), when another binder may be open by then.
+function saveTo(sid, patches, done){
+  const ns=Object.keys(patches);
+  if(state.sid===sid && state.ready){ for(const n of ns) saveCard(n, patches[n], done, true); redrawAfterSave(ns.length===1 ? ns[0] : ""); return; }
+  if(isOffline()){ done&&done(false); toast("That waits for a connection to "+srv()+"."); return; }
+  saveChain=saveChain.then(()=>fetch("api/set/"+enc(sid)+"/state")).then(r=>{ if(!r.ok) throw 0; return r.json(); }).then(async s=>{
+    for(const n of ns){
+      const next={...((s.collection||{})[n]||{}), ...patches[n]}; if(Array.isArray(next.purchases)) next.qty=next.purchases.length;
+      const r=await fetch("api/set/"+enc(sid)+"/card/"+enc(n),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(next)}); if(!r.ok) throw 0;
+    }
+    done&&done(true); if(state.sid===sid) loadState(); if(atHome()) loadHome();
+  }).catch(()=>{ done&&done(false); toast("Couldn't save.", "Try again", ()=>saveTo(sid, patches, done)); });
 }
 function redrawAfterSave(n){
   render(); if(state.open===n && $("dlg").open) ownLine(n); if(state.view==="pages") drawPages(); if(state.view==="shop") drawShop(); if(state.view==="upg") drawUpg(); if(state.view==="stats") state.spendStale=true;

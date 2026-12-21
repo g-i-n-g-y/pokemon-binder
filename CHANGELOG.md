@@ -16,6 +16,14 @@ The binder shows these in **Settings → About → Check for updates**.
 - Marking a card owned or needed only redraws that card, so pictures don't blink and the page doesn't jump. The next card's picture shows right away, then sharpens.
 - **Fix:** on a phone, swiping back a page in **Pages** could also leave the app.
 - **Fix:** holding a card on a phone used to start picking cards and also open the price site, because two press-and-holds fought over the same touch. Now holding a card only opens the price site, as it did before v4.11. To pick several cards, use the **Select** button. While you're picking, holding a card no longer opens a price site. Holding the **Owned** tag still adds a copy.
+- **Fix:** **Undo** and **Try again** now always act on the binder where you made the change. Before, opening another binder first could change that binder's cards instead.
+- **Fix:** a note you type is saved even if you step to the next card or close the window right away, and a photo goes to the card you added it to, even if you move on while it uploads.
+- **Fix:** a price typed as 1,200 is read as $1,200, not $1. Prices that don't make sense, like -5 or 12.5.6, aren't saved, and you're told when you try to save one.
+- **Got it** on the shopping list shows a message with **Undo**. Double tapping **Need** no longer goes on to ask about marking the card needed again.
+- **Fix:** opening a binder from the menu in card show mode shows that binder, going back closes open windows, and removing a binder from the home page keeps you there.
+- **Fix:** changing the shopping list order no longer resets your choices in **Upgrades**, and a search no longer follows you into the next binder.
+- **Settings:** a switch that couldn't be saved goes back, the market price switch says when it's saved, installing an update shows its progress, and **Import spreadsheet** says when you need to open a binder first.
+- With no binders yet, there's an **Add a binder** button. Very long names wrap instead of making the page too wide, and Neo cards in your own binders no longer offer reverse holo.
 
 ## v4.11 (November 7, 2026)
 - **New:** pick several cards at once. Tap the **Select** button (a check mark on a phone) next to the search box, or press and hold a card on a phone, then tap the cards you want. A bar at the bottom says how many you've picked and has **All shown** (every card the filters show), **Mark owned**, **Mark needed** and **Done**. **Mark owned** adds one copy dated today to each picked card that isn't owned yet, with **Undo**, and works with no signal like any other copy you add offline. **Mark needed** asks first and says how many purchase records it will remove. Press Esc, tap **Done** or leave the Cards tab to stop selecting.

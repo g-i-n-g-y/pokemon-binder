@@ -71,9 +71,13 @@ function drawSets(){
         if(!rm.classList.contains("confirm")){ rm.classList.add("confirm"); rm.textContent="Tap again"; setTimeout(()=>{ if(rm.isConnected){ rm.classList.remove("confirm"); rm.textContent="Remove"; } },4000); return; }
         rm.disabled=true;
         try{ const r=await fetch("api/sets/"+enc(s.id),{method:"DELETE"}); if(!r.ok) throw 0; }catch(_){ rm.disabled=false; rm.textContent="Couldn't remove"; return; }
-        const wasOpen=state.sid===s.id;
-        await loadSets(); if(wasOpen) openSet(state.sets[0] ? state.sets[0].id : null); drawSets();
-        toast("Removed "+s.name+".", "Undo", ()=>restoreSet(s.id, wasOpen));
+        const away=atHome() || atShow(), wasOpen=state.sid===s.id;
+        await loadSets();
+        if(wasOpen && !away) openSet(state.sets[0] ? state.sets[0].id : null);
+        else if(wasOpen){ loadSeq++; Object.assign(state,{sid:null, set:{}, cards:[], own:{}, prices:{}, info:{}, layout:null, ready:false}); store("nd-set",undefined); }   // stay where you are
+        if(atHome()) loadHome(); if(atShow()) loadShow();
+        drawSets();
+        toast("Removed "+s.name+".", "Undo", ()=>restoreSet(s.id, wasOpen && !away));
       };
       const pc=s.pics;
       if(pc && pc.total && pc.saved<pc.total && !s.images){
@@ -222,7 +226,7 @@ async function restoreSet(id, reopen){
   catch(_){ toast("Couldn't restore it. Check that "+srv()+" is online."); return; }
   await loadSets(); drawSets();
   const s=state.sets.find(x=>x.id===id); if(s) toast("Restored "+s.name+".");
-  if(reopen) openSet(id);
+  if(reopen) openSet(id); else if(atHome()) loadHome(); else if(atShow()) loadShow();
 }
 // A short message at the bottom of the screen, with an optional button (like Undo). Disappears by itself.
 let toastTimer=0;

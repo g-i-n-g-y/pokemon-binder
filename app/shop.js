@@ -21,12 +21,12 @@ function saveShop(){
 }
 function setShopMode(m){
   const order = m==="mine" && !((state.shop||{}).order||[]).length ? shopList().map(c=>c.n) : ((state.shop||{}).order||[]);
-  state.shop={mode:m, order}; saveShop(); drawShop();
+  state.shop={...state.shop, mode:m, order}; saveShop(); drawShop();
 }
 $("shopSort").addEventListener("click",e=>{ const b=e.target.closest("button[data-m]"); if(b) setShopMode(b.dataset.m); });
 // Recalculate running totals and budget shading from the rows as they're currently arranged.
 function shopTotals(){
-  const budget=Number($("shopBudget").value)||0;
+  const budget=Math.max(0, Number($("shopBudget").value)||0);
   let run=0, fit=0, fitCost=0, count=0;
   for(const tr of $("shopBody").querySelectorAll("tr[data-n]")){
     run+=basePrice(tr.dataset.n)||0; count++;
@@ -48,7 +48,7 @@ function shopTotals(){
 function shopReordered(){
   const shown=[...$("shopBody").querySelectorAll("tr[data-n]")].map(tr=>tr.dataset.n);
   const keep=((state.shop||{}).order||[]).filter(n=>!shown.includes(n));   // owned cards keep their old spot at the end
-  state.shop={mode:"mine", order:shown.concat(keep)}; saveShop(); markShopMode(); shopTotals();
+  state.shop={...state.shop, mode:"mine", order:shown.concat(keep)}; saveShop(); markShopMode(); shopTotals();
 }
 function markShopMode(){
   const m=(state.shop||{}).mode||"lo";
@@ -154,11 +154,11 @@ function drawShop(){
     const tdR=document.createElement("td"); tdR.className="num run";
     const tdA=document.createElement("td");
     const bt=document.createElement("button"); bt.type="button"; bt.className="btn"; bt.textContent="Got it";
-    bt.title="Mark as owned and log today's date"; bt.onclick=()=>{ quickToggle(c.n); };
+    bt.title="Mark as owned and log today's date"; bt.onclick=()=>{ const sid=state.sid, off=isOffline(); quickToggle(c.n); toast(c.name+" marked as owned today.", off ? null : "Undo", ()=>saveTo(sid,{[c.n]:{purchases:[]}})); };
     tdA.append(bt);
     tr.append(tdG,tdI,tdN,tdP,tdT,tdR,tdA); body.append(tr);
   }
-  if(!need.length){ const tr=document.createElement("tr"); const td=document.createElement("td"); td.colSpan=7; td.className="empty"; td.textContent="You own every card in this binder."; tr.append(td); body.append(tr); }
+  if(!need.length){ const tr=document.createElement("tr"); const td=document.createElement("td"); td.colSpan=7; td.className="empty"; td.textContent=state.cards.length ? "You own every card in this binder." : "This binder is empty. Add cards with Find a card."; tr.append(td); body.append(tr); }
   // a column of "0.0%" says nothing: show price changes only once at least one card here has moved
   const moved=need.some(c=>{ const t=trend(c.n); return t && Math.abs(t.pct)>=0.5; });
   body.closest("table").classList.toggle("no-trend", !moved);

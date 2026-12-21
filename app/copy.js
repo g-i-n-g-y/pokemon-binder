@@ -90,7 +90,7 @@ function setHow(had){
 for(const b of $("bHow").children) b.onclick=()=>setHow(b.dataset.had==="1");
 // Reverse holos started with Legendary Collection (2002): Base to Neo, their promos and Southern Islands never had them.
 function hasReverses(n){
-  let set=String(state.sid||""); if(/^dex-|^own-/.test(set) && /^[a-z0-9.]+-/.test(String(n||""))) set=String(n).split("-")[0];
+  let set=String(state.sid||""); if(isMulti(set) && /^[a-z0-9.]+-/.test(String(n||""))) set=String(n).split("-")[0];
   const c=state.cards.find(x=>x.n===n);
   return !c || !c.custom ? !/^(base[1-5]|gym\d|neo\d|basep|si\d)$/.test(set) : false;
 }
@@ -138,7 +138,7 @@ function drawBuys(n){
     else if(b.price==null || b.price===""){
       const inp=document.createElement("input"); inp.type="number"; inp.min="0"; inp.step="0.01"; inp.inputMode="decimal"; inp.placeholder="Paid $";
       inp.setAttribute("aria-label","What you paid on "+fmtDay(b.d));
-      inp.onchange=()=>{ if(inp.value==="") return; const l=buys(n).slice(); l[i]={...l[i], price:Math.round(Number(inp.value)*100)/100}; save({purchases:l}); drawBuys(n); };
+      inp.onchange=()=>{ const v=readPrice(inp.value); if(v==null) return; if(isNaN(v)){ $("dSaved").textContent="That price doesn't look right."; return; } const l=buys(n).slice(); l[i]={...l[i], price:v}; save({purchases:l}); drawBuys(n); };
       pr.append(inp);
     } else pr.textContent=money(Number(b.price));
     const ed=document.createElement("button"); ed.type="button"; ed.className="ed"; ed.textContent="Edit"; ed.setAttribute("aria-label","Edit purchase from "+fmtDay(b.d));
@@ -172,7 +172,7 @@ $("dBuyForm").addEventListener("submit",e=>{
   e.preventDefault();
   const n=state.open; if(n==null) return;
   const d=$("bDate").value || (editIdx!=null || $("dBuyForm").classList.contains("had") ? "" : todayStr());
-  const price=$("bPrice").value==="" ? null : Math.round(Number($("bPrice").value)*100)/100;
+  const price=readPrice($("bPrice").value); if(price!=null && isNaN(price)){ $("dSaved").textContent="That price doesn't look right."; return; }
   const plat=$("bPlat").value, h=cleanHandle(plat,$("bHandle").value);
   if(plat==="web" && h && !PLAT.web.url(h)){ $("dSaved").textContent="That website address doesn't look right. Use something like shopname.com."; return; }
   const had=$("dBuyForm").classList.contains("had");
@@ -184,7 +184,15 @@ $("dBuyForm").addEventListener("submit",e=>{
   l.sort((a,b)=>(a.d||"").localeCompare(b.d||""));
   save({purchases:l}); resetBuyForm(); drawBuys(n); condOptions(n);
 });
-let tNote; $("dNote").oninput=e=>{ clearTimeout(tNote); tNote=setTimeout(()=>save({note:e.target.value}),700); };
+// The note saves a moment after you stop typing, or right away when you step to another card, close the window or leave the app.
+let tNote, noteDue=null;
+function flushNote(){
+  clearTimeout(tNote); const d=noteDue; noteDue=null; if(!d) return;
+  if(d.n===state.open && d.sid===state.sid && state.ready) save({note:d.text}); else saveTo(d.sid, {[d.n]:{note:d.text}});
+}
+$("dNote").oninput=e=>{ clearTimeout(tNote); noteDue={sid:state.sid, n:state.open, text:e.target.value}; tNote=setTimeout(flushNote,700); };
+$("dlg").addEventListener("close",flushNote);
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) flushNote(); });
 let photoSide="front";
 function drawPhoto(n){
   const c=state.cards.find(x=>x.n===n), r=rec(n), back=photoSide==="back";
@@ -204,12 +212,12 @@ $("dSide").addEventListener("click",e=>{ const b=e.target.closest("button"); if(
 $("dUp").onchange=async e=>{
   const f=e.target.files[0]; e.target.value=""; if(!f) return;
   if(f.size>15*1024*1024){ $("dUpMsg").textContent="That photo is too big. Use one under 15 MB."; return; }
-  const n=state.open, back=photoSide==="back";
+  const n=state.open, sid=state.sid, back=photoSide==="back", here=()=>state.open===n && state.sid===sid;   // where the photo belongs, even if you move on while it uploads
   $("dUpMsg").textContent="Uploading…";
   try{
-    const r=await fetch("api/set/"+enc(state.sid)+"/photo/"+enc(n)+(back?"/back":""),{method:"POST",headers:{"Content-Type":f.type||"image/jpeg"},body:f});
+    const r=await fetch("api/set/"+enc(sid)+"/photo/"+enc(n)+(back?"/back":""),{method:"POST",headers:{"Content-Type":f.type||"image/jpeg"},body:f});
     const j=await r.json().catch(()=>({}));
     if(!r.ok) throw new Error(j.error||"");
-    save(back?{photoBack:j.v}:{photo:j.v}); $("dUpMsg").textContent=(back?"Back":"Front")+" photo added"; drawPhoto(n);
-  }catch(e){ $("dUpMsg").textContent=(e&&e.message) ? e.message+"." : "Upload failed. Try again."; }
+    saveTo(sid, {[n]:back?{photoBack:j.v}:{photo:j.v}}); if(here()){ $("dUpMsg").textContent=(back?"Back":"Front")+" photo added"; drawPhoto(n); }
+  }catch(e){ const m=(e&&e.message&&e.message!=="Failed to fetch") ? e.message+"." : "Upload failed. Try again."; if(here()) $("dUpMsg").textContent=m; else toast(m); }
 };

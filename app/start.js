@@ -20,6 +20,7 @@ getSlots().then(loadSets).then(()=>{
   showHome();
 }).finally(()=>{ hideSplash(); vtReady=true; }).then(()=>fetch("api/refresh")).then(r=>r&&r.json()).then(j=>{ if(j&&j.running) showJob(j); }).catch(()=>{ $("sync").textContent="Can't reach "+srv()+"."; toast("Can't reach "+srv()+". "+offlineHint(), "Try again", ()=>location.reload()); });
 window.addEventListener("popstate",()=>{   // phone back/forward between home and a binder
+  document.querySelectorAll("dialog[open]").forEach(d=>/** @type {HTMLDialogElement} */(d).close());   // a window belongs to the screen you just left
   const sid=location.hash.slice(1);
   if(!sid){ if(state.sets.length) showHome(); return; }
   if(sid==="show"){ openShow(false); return; }

@@ -197,6 +197,8 @@ function importSetup(){
   $("imTpl").toggleAttribute("download", !!state.sid && !dex);
   $("imTpl").setAttribute("aria-disabled", dex||!state.sid ? "true" : "false");
   $("imUp").disabled = dex || !state.sid;
+  $("imUpL").setAttribute("aria-disabled", dex||!state.sid ? "true" : "false");
+  if(!state.sid) $("imMsg").textContent="Open the binder you want to import into first, then come back here.";
   if(dex) $("imMsg").textContent="Spreadsheets work for set binders. Switch to a set from the menu to use them.";
 }
 $("imTpl").addEventListener("click",e=>{ if($("imTpl").getAttribute("aria-disabled")==="true") e.preventDefault(); });
@@ -346,7 +348,7 @@ $("stJtCheck").onclick=()=>{
 };
 function loadSettings(){
   loadPsaSetting(); jtSid=""; loadJtSetting();   // the JustTCG binder picker starts on the open binder
-  $("stSaved").textContent=""; $("slotMsg").textContent=""; drawSlots(); setIcon(Date.now()); loadAutoBackups(); importSetup();
+  $("stSaved").textContent=$("stBackupSaved").textContent=""; $("slotMsg").textContent=""; drawSlots(); setIcon(Date.now()); loadAutoBackups(); importSetup();
   $("slotSet").textContent=state.set.name ? "for "+state.set.name : "";
   getSlots().then(s=>{ if(!s) throw 0; drawSlots(); return s; }).then(s=>{
     $("stAuto").checked=!!s.auto; $("stTime").value=s.time||"03:00"; showNext(s.next, s.auto);
@@ -356,17 +358,18 @@ function loadSettings(){
     settingsSummary();
   }).catch(()=>{ $("stNext").textContent="Can't reach "+srv()+"."; });
 }
-function saveSettings(patch, quiet){
-  if(!quiet) $("stSaved").textContent="Saving…";
+function saveSettings(patch, quiet, out=$("stSaved")){   // gives back whether it saved
+  if(!quiet) out.textContent="Saving…";
   return fetch("api/settings",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(patch)})
     .then(r=>r.json().then(j=>{ if(!r.ok) throw 0; return j; }))
-    .then(j=>{ showNext(j.next, $("stAuto").checked); if(!quiet) $("stSaved").textContent="Saved"; })
-    .catch(()=>{ $("stSaved").textContent="Couldn't save. Check that "+srv()+" is online."; });
+    .then(j=>{ showNext(j.next, $("stAuto").checked); if(!quiet) out.textContent="Saved"; return true; })
+    .catch(()=>{ out.textContent="Couldn't save. Check that "+srv()+" is online."; return false; });
 }
-$("stAuto").onchange=e=>saveSettings({auto:e.target.checked, tz:TZ, offset:-new Date().getTimezoneOffset()});
+const putBack=(box,ok)=>{ if(!ok) box.checked=!box.checked; settingsSummary(); };   // a switch that couldn't save goes back
+$("stAuto").onchange=e=>saveSettings({auto:e.target.checked, tz:TZ, offset:-new Date().getTimezoneOffset()}).then(ok=>putBack(e.target,ok));
 $("stTime").onchange=e=>{ if(/^\d\d:\d\d$/.test(e.target.value)) saveSettings({time:e.target.value, tz:TZ, offset:-new Date().getTimezoneOffset()}); };
-$("stBackup").onchange=e=>saveSettings({backup:e.target.checked}).then(()=>state.sid && loadState());
-$("stAll").onchange=e=>saveSettings({refreshAll:e.target.checked});
+$("stBackup").onchange=e=>saveSettings({backup:e.target.checked}, false, $("stBackupSaved")).then(ok=>{ putBack(e.target,ok); if(ok && state.sid) loadState(); });
+$("stAll").onchange=e=>saveSettings({refreshAll:e.target.checked}).then(ok=>putBack(e.target,ok));
 $("stEd").checked=showEd;
 $("stEd").onchange=e=>{ showEd=e.target.checked; store("nd-ed", showEd?"on":"off"); render(); };
 $("stPeriod").replaceChildren(...PERIODS.map(([d,l])=>{ const o=document.createElement("option"); o.value=String(d); o.textContent=l; return o; }));
@@ -625,7 +628,7 @@ const slotShort = sl => !sl||sl.t==="none" ? "" : sl.t==="raw" ? sl.c : (sl.co==
 function settingsSummary(){
   const sk=SKINS.find(x=>x[0]===(document.documentElement.dataset.skin||"night"))||SKINS[0];
   $("sumLook").textContent=sk[1]; $("skinNote").textContent=sk[1]+": "+sk[2]+".";
-  $("sumPrices").textContent=(state.slots||[]).map(slotShort).filter(Boolean).join(" + ");
+  $("sumPrices").textContent=((state.sid ? state.slots : state.defSlots||state.slots)||[]).map(slotShort).filter(Boolean).join(" + ");
   const t=$("stTime").value||"03:00", [h,m]=t.split(":").map(Number);
   $("sumRefresh").textContent=$("stAuto").checked ? new Date(2000,0,1,h,m).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}) : "Off";
   $("sumSrv").textContent=state.serverName||"Not named";

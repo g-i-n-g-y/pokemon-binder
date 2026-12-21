@@ -99,7 +99,7 @@ $("news").addEventListener("click",e=>{ if(e.target===$("news")) $("news").close
 $("upClose").onclick=$("upDone").onclick=()=>$("updated").close();
 $("updated").addEventListener("click",e=>{ if(e.target===$("updated")) $("updated").close(); });   // tap outside the window closes it
 $("upMore").onclick=()=>{ $("updated").close(); drawNews(); $("news").showModal(); };
-$("nwInstall").onclick=()=>{ $("news").close(); loadSettings(); loadVersion(); $("settings").showModal(); setTimeout(()=>$("stUpdate").click(),150); };
+$("nwInstall").onclick=()=>{ $("news").close(); loadSettings(); loadVersion(); $("settings").showModal(); settingsPages.go("about"); setTimeout(()=>$("stUpdate").click(),150); };
 loadNews(); setInterval(loadNews, 3*3600*1000);
 
 // ---------- local card shows ----------

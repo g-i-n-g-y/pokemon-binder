@@ -152,7 +152,7 @@ function zoomFoil(c, sid){
   const W=$("zoomWrap"), r=(c && c.rarity) || "";
   W.className="zwrap"; W.removeAttribute("style");
   if(!c || c.custom) return;
-  let set=String(sid||c.sid||""); if(/^dex-|^own-|^$/.test(set) && /^[a-z0-9.]+-/.test(c.n||"")) set=c.n.split("-")[0];   // mixed binders: the card's own set
+  let set=String(sid||c.sid||""); if((!set || isMulti(set)) && /^[a-z0-9.]+-/.test(c.n||"")) set=c.n.split("-")[0];   // mixed binders: the card's own set
   const svRare = r==="Rare" && /^(sv|me)\d/.test(set);   // since Scarlet & Violet, every Rare is a holo
   const holoR = svRare || /holo|shining|shiny|star|secret|ultra|rainbow|illustration|hyper|double rare|radiant|amazing|classic collection|legend|prime|break|ace spec|rare ace|pikachu rare|mega_attack|futuristic|black white/i.test(r);
   // your own copies marked Reverse holo: shine that way when every copy is one, or when the regular card has no foil at all

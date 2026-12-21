@@ -7,14 +7,15 @@ function loadSets(){
 }
 let loadSeq=0;
 function openSet(sid){
-  const fromHome=typeof atHome==="function" && atHome();
+  const fromHome=typeof atHome==="function" && (atHome() || atShow());
   if(sid && fromHome) showBinder(sid);
-  state.sid=sid; store("nd-set",sid||undefined);
+  if(sid!==state.sid){ state.q=""; $("fQ").value=""; }   // a search belongs to the binder you typed it in
+  state.none=!sid; state.sid=sid; store("nd-set",sid||undefined);
   if(sid && location.hash!=="#"+sid) history[fromHome ? "pushState" : "replaceState"](null,"","#"+sid);   // from home: back returns home
   state.cards=[]; state.own={}; state.prices={}; state.info={}; state.updated=""; state.ready=false; state.layout=null; dexNumsFor=null;
   if(typeof pg!=="undefined"){ pg.at=-1; pg.sel=-1; pg.arr=false; } state.trends={}; state.histFirst=""; state.seriesCache={};
   if(sid && state.view!=="cards") setView("cards");   // a binder always opens on its Cards tab
-  if(!sid){ state.set={name:"Pokémon Binder"}; header(); rarityOptions(); render(); $("sync").textContent="Open the menu to add your first set."; return Promise.resolve(); }
+  if(!sid){ state.set={name:"Pokémon Binder"}; header(); rarityOptions(); render(); $("sync").textContent="No binders yet."; return Promise.resolve(); }
   state.set=(state.sets.find(s=>s.id===sid))||{name:sid}; header(); render();
   return loadState();
 }

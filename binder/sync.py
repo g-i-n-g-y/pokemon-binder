@@ -9,6 +9,17 @@ so they all share one set of names."""
 SYNC_ID_RE = re.compile(r"[a-z0-9]{6,40}")
 
 
+def prices_ok(rec, old):
+    """Every purchase price is $0 or more and under $10 million. Ones already saved are let through, so an old mistake
+    never stops you from changing that card."""
+    def prices(r):
+        buys = r.get("purchases") if isinstance(r, dict) else None
+        return [b.get("price") for b in buys if isinstance(b, dict)] if isinstance(buys, list) else []
+    known = prices(old)
+    return all(p is None or p == "" or p in known
+               or (isinstance(p, (int, float)) and not isinstance(p, bool) and 0 <= p < 1e7) for p in prices(rec))
+
+
 def clean_sync_change(ch):
     sid, n, p = ch.get("sid"), ch.get("n"), ch.get("purchase")
     if not (isinstance(sid, str) and re.fullmatch(SID_RE, sid) and isinstance(n, str) and re.fullmatch(NUM_RE, n)):

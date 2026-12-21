@@ -1500,3 +1500,6 @@ dialog.tip.float{width:min(460px,calc(100% - 32px))}
 .fly.need{filter:grayscale(1);opacity:.7}
 @media (prefers-reduced-motion:no-preference){dialog#dlg.float.flown[open]{animation:bdIn .2s linear}}
 @media (max-width:640px){.syncline{max-width:100%}#sync{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}   /* one line, so the cards below don't shift when the message changes */
+h1,#dlg .cs-id h2,.bk .bk-nm b,.sleeve .ed{overflow-wrap:anywhere;min-width:0}   /* a very long name wraps instead of widening the page */
+.btn[aria-disabled="true"]{opacity:.45;pointer-events:none}
+#stBackupSaved:empty{display:none}

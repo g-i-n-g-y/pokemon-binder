@@ -103,6 +103,7 @@ function tileFor(c, sw){
     const m=document.createElement("div"); m.className="meta"; b.append(m);
     const p=document.createElement("span"); p.className="price"; const t=document.createElement("button"); t.type="button"; m.append(p,t);
   }
+  if(!b.firstChild.querySelector("img")) b.firstChild.append(cardImg(c));   // it didn't load last time: try again
   const f=b.firstChild, al=c.name+" "+label(c)+(selOn?" select":" details"); if(f.getAttribute("aria-label")!==al) f.setAttribute("aria-label",al);
   if(selOn) f.setAttribute("aria-pressed",String(selected.has(c.n))); else if(f.hasAttribute("aria-pressed")) f.removeAttribute("aria-pressed");
   const cls="sleeve"+(q>0?"":" need")+(selOn && selected.has(c.n)?" sel":""); if(b.className!==cls) b.className=cls;
@@ -151,6 +152,7 @@ function render(){
       : "No cards match these filters.";
     next.push(emptyNote(text, only ? "Show all cards" : "Clear filters", clearFilters));
   }
+  else if(!state.sid && state.none) next.push(emptyNote("You don't have any binders yet.", "Add a binder", ()=>{ showAdd(true); openDrawer(); }));
   else if(!list.length){ const e=document.createElement("div"); e.className="empty"; e.textContent=state.ready ? (isOwn(state.sid) ? "This binder is empty. Add cards with Find a card." : "This set has no cards yet.") : "Loading cards…"; next.push(e); }
   let anyStale=false;
   if(tileSid!==state.sid){ tiles.clear(); tileSid=state.sid; }
@@ -258,10 +260,10 @@ $("grid").addEventListener("pointermove",e=>{ if(holdTimer && holdAt && e.pointe
 $("grid").addEventListener("contextmenu",e=>{ if(heldTag && e.target.closest(".sleeve")) e.preventDefault(); });   // no "save image" menu after a hold
 function quickAddCopy(n){
   const c=state.cards.find(x=>x.n===n); if(!c || isPrivate()) return;
-  const before=buys(n).slice();
+  const before=buys(n).slice(), sid=state.sid;
   saveCard(n,{purchases:[...before,{d:todayStr(), price:null, where:""}]});
   if(navigator.vibrate) navigator.vibrate(15);
-  toast("Added copy "+(before.length+1)+" of "+c.name+". Tap the card to add what you paid.", isOffline()?null:"Undo", ()=>saveCard(n,{purchases:before}));
+  toast("Added copy "+(before.length+1)+" of "+c.name+". Tap the card to add what you paid.", isOffline()?null:"Undo", ()=>saveTo(sid,{[n]:{purchases:before}}));
 }
 $("grid").addEventListener("keydown",e=>{
   if((e.key==="Enter"||e.key===" ") && e.target.classList.contains("face")){ const b=e.target.closest(".sleeve"); if(b){ e.preventDefault(); if(selOn) toggleSel(b.dataset.n); else openCard(b.dataset.n); } }
@@ -275,11 +277,13 @@ async function clearCard(n){
   saveCard(n,{purchases:[]}, done=>{ $("sync").textContent = done ? c.name+" marked as needed" : "Couldn't save. Check that "+srv()+" is online."; });
   if(state.open===n && $("dlg").open){ $("dQty").textContent=0; drawBuys(n); condOptions(n); $("dArt").classList.toggle("need",true); }
 }
+let justOwned={n:"", at:0};   // so a double tap on Need doesn't go on to ask about marking it needed again
 function quickToggle(n){
   if(isPrivate()) return;
   const c=state.cards.find(x=>x.n===n); if(!c) return;
   const owned=qty(n)>0;
-  if(owned){ clearCard(n); return; }
+  if(owned){ if(justOwned.n!==n || Date.now()-justOwned.at>600) clearCard(n); return; }
+  justOwned={n, at:Date.now()};
   const list=[{d:todayStr(), price:null, where:""}];
   saveCard(n,{purchases:list}, ok=>{ $("sync").textContent = ok ? (owned ? c.name+" marked as needed" : c.name+" marked as owned today. Tap the card to add what you paid.") : "Couldn't save. Check that "+srv()+" is online."; });
   const t=document.querySelector('.sleeve[data-n="'+CSS.escape(n)+'"] .tag'); if(t) t.focus({preventScroll:true});
@@ -324,12 +328,12 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape" && selOn && !docume
 function bulkOwned(){
   const todo=[...selected].filter(n=>qty(n)===0), had=selected.size-todo.length;
   if(!todo.length){ toast("Those cards are already marked as owned."); return; }
-  const day=todayStr();
+  const day=todayStr(), sid=state.sid;
   for(const n of todo) saveCard(n,{purchases:[{d:day, price:null, where:""}]}, null, true);
   const offline=isOffline();
   leaveSelect(); redrawAfterSave("");
   toast("Marked "+todo.length+" card"+(todo.length===1?"":"s")+" as owned today"+(had?" ("+had+" already were)":"")+". Tap a card to add what you paid.",
-    offline ? null : "Undo", ()=>{ for(const n of todo) saveCard(n,{purchases:[]}, null, true); redrawAfterSave(""); });
+    offline ? null : "Undo", ()=>saveTo(sid, Object.fromEntries(todo.map(n=>[n,{purchases:[]}]))));
 }
 async function bulkNeeded(){
   const todo=[...selected].filter(n=>qty(n)>0);
@@ -386,7 +390,8 @@ $("cForm").onsubmit=async e=>{
   if(!$("cName").value.trim()){ $("cErr").textContent="Give the card a name."; $("cName").focus(); return; }
   const pic=$("cPic").files[0];
   if(pic && pic.size>15*1048576){ $("cErr").textContent="That picture is too big (15 MB max)."; return; }
-  const body={name:$("cName").value, set:$("cSet").value, num:$("cNum").value, rarity:$("cRar").value, tcg:$("cTcg").value, price:$("cPrice").value};
+  const cost=readPrice($("cPrice").value); if(cost!=null && !(cost>0)){ $("cErr").textContent="The price should be a number, like 4.50."; $("cPrice").focus(); return; }
+  const body={name:$("cName").value, set:$("cSet").value, num:$("cNum").value, rarity:$("cRar").value, tcg:$("cTcg").value, price:cost==null ? "" : cost};
   $("cSave").disabled=true; $("cErr").textContent="Saving…";
   try{
     const url="api/set/"+enc(state.sid)+"/custom"+(editing?"/"+enc(editing):"");
