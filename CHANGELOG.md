@@ -10,7 +10,7 @@ Versions up to v2.11 went up by 0.1 for every update, including small fixes, and
 
 The binder shows these in **Settings → About → Check for updates**.
 
-## Unreleased
+## v4.12 (December 22, 2026)
 - **New:** star the cards you want most. Open a card you still need and tap **Chase**. The star shows on the card in your binder, in **Pages**, on the shopping list and in card show mode. Pick **Chase** in the filters to see just those cards, or tap **Chase cards** in card show mode. The star goes away when you get the card, and privacy mode hides it.
 - **New:** cards and pages move instead of being swapped. Tap a card and it flies from its pocket into the card window, and back when you close it. On a phone, the picture and the binder pages follow your finger: let go early and they fall back, flick and they go on. Opening a binder grows its cover off the shelf, and while arranging, moved cards glide to their new pockets. If your phone or computer is set to reduce motion, all of this stays off.
 - **New look:** binders on the home page have a spine, pages have plastic pockets, and cards no longer sit in a box inside a box. Buttons on a phone are bigger and easier to tap.
