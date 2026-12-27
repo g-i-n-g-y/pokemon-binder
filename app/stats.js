@@ -129,10 +129,14 @@ function drawMovers(){
   section("Going up",up); section("Going down",down);
   box.append(g);
 }
+let logAll=false;   // the purchase log starts with the newest few
 function drawLog(log){
+  const few=10, most=Math.min(log.length,200), more=$("logMore"); more.hidden=most<=few;
+  more.textContent=logAll ? "Show fewer" : "Show "+(most<log.length ? "the last " : "all ")+most;
+  more.onclick=()=>{ logAll=!logAll; drawLog(log); if(!logAll) more.scrollIntoView({block:"center"}); };
   const body=$("logBody"); body.replaceChildren();
   if(!log.length){ const tr=document.createElement("tr"); const td=document.createElement("td"); td.colSpan=6; td.className="empty"; td.textContent="No purchases logged yet. Tap Need on a card, or open a card and add a purchase."; tr.append(td); body.append(tr); return; }
-  for(const r of log.slice(0,200)){
+  for(const r of log.slice(0,logAll ? most : few)){
     const tr=document.createElement("tr");
     const c1=document.createElement("td"); c1.textContent=fmtDay(r.d); c1.style.whiteSpace="nowrap";
     const c2=document.createElement("td"); const nb=document.createElement("button"); nb.type="button"; nb.className="nm"; nb.textContent=r.name;

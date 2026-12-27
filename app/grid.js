@@ -99,6 +99,7 @@ function tileFor(c, sw){
     const nm=document.createElement("div"); nm.className="nm"; nm.textContent=c.name;
     const r=document.createElement("div"); r.className="rar"; r.textContent=RSYM[c.rarity]||c.rarity||"";
     f.append(no,nm,r,cardImg(c)); b.append(f);
+    const cn=document.createElement("div"); cn.className="cn"; cn.textContent=cn.title=c.name; cn.setAttribute("aria-hidden","true"); b.append(cn);   // the picture's label already says the name
     const edt=c.set || (showEd ? "Unlimited" : ""); if(edt){ const ed=document.createElement("div"); ed.className="ed"; ed.textContent=edt; if(c.set) ed.title=c.set+(showEd?" · Unlimited":""); b.append(ed); }
     const m=document.createElement("div"); m.className="meta"; b.append(m);
     const p=document.createElement("span"); p.className="price"; const t=document.createElement("button"); t.type="button"; m.append(p,t);

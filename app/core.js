@@ -176,7 +176,7 @@ function trendEl(t, small){
   sp.title=(up?"Up ":down?"Down ":"No change ")+money(Math.abs(t.diff))+" over "+t.span+" day"+(t.span===1?"":"s");
   return sp;
 }
-let showEd = recall("nd-ed")!=="off";
+let showEd = recall("nd-ed")==="on";
 
 // The card database's small picture (the grid needs no more); the full scan is only for card details.
 const smallImg = u => /_hires\.png$/.test(u||"") ? u.replace(/_hires\.png$/,".png") : u;
