@@ -45,7 +45,8 @@
     </div>
   </header>
 
-  <section class="stats" aria-label="Collection summary">
+  <button class="sum-line" type="button" id="sumLine" aria-expanded="false" aria-controls="sums" title="Show or hide the totals"><b id="slOwned">–</b><span class="bar"><i id="slBar"></i></span><span class="sl-need" id="slNeed"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+  <section class="stats" id="sums" aria-label="Collection summary">
     <div class="stat"><span class="k">Cards owned</span><span class="v" id="sOwned">–</span><span class="s"><span class="bar"><i id="sBar"></i></span><span id="sPct"></span></span></div>
     <div class="stat"><span class="k">Collection value</span><span class="v" id="sValue">–</span><span class="s" id="sGain"></span></div>
     <div class="stat"><span class="k">Cost to finish</span><span class="v" id="sNeed">–</span><span class="s" id="sNeedN"></span></div>

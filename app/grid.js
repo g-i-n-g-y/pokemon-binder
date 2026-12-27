@@ -74,8 +74,16 @@ function stats(){
   $("sNeed").textContent=money0(need);
   $("sNeedN").textContent=needN+" cards to go";
   $("sFull").textContent=money0(full);
+  $("slOwned").textContent=$("sOwned").textContent; $("slBar").style.width=$("sBar").style.width;   // phones: the same on one line
+  const am=document.createElement("b"); am.textContent=money0(need);
+  if(!state.cards.length) $("slNeed").textContent=""; else if(!needN) $("slNeed").textContent="Complete"; else $("slNeed").replaceChildren(am," to finish");
   $("sUpd").textContent=state.updated ? "Prices as of "+when(state.updated) : "Prices load after the first price check";
 }
+
+// Phones: the totals fold into one line. Tap it to open all four; the phone remembers which way you left it.
+function foldSums(open){ $("sumLine").setAttribute("aria-expanded",String(open)); $("binderMain").classList.toggle("sums-open",open); }
+$("sumLine").onclick=()=>{ const open=!$("binderMain").classList.contains("sums-open"); foldSums(open); store("nd-sums", open?"on":"off"); };
+foldSums(recall("nd-sums")==="on");
 
 // ---------- grid ----------
 function rarityOptions(){
@@ -176,7 +184,7 @@ function activeFilters(){ return (state.filter!=="all")+(!!state.rar)+(state.sor
 function filterSummary(shown){
   const parts=[]; if(state.filter!=="all") parts.push(OWN_LABELS[state.filter]); if(state.rar) parts.push(state.rar);
   if(state.sort!=="num") parts.push($("fSort").selectedOptions[0].textContent.replace(/^Sort: /,""));
-  $("fSum").textContent=(parts.length?parts.join(" · ")+" · ":"")+shown+" of "+state.cards.length+" cards";
+  $("fSum").textContent=!parts.length && shown===state.cards.length ? "" : (parts.length?parts.join(" · ")+" · ":"")+shown+" of "+state.cards.length+" cards";
   const n=activeFilters(); let badge=$("fBtn").querySelector(".n");
   if(n){ if(!badge){ badge=document.createElement("span"); badge.className="n"; $("fBtn").append(badge); } badge.textContent=n; }
   else if(badge) badge.remove();

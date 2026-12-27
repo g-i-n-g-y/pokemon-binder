@@ -1524,3 +1524,18 @@ h1,#dlg .cs-id h2,.bk .bk-nm b,.sleeve .ed{overflow-wrap:anywhere;min-width:0}  
 .sw-chips .chase-btn span{padding:0;border:0;background:none}
 @media (hover:none){.chase-btn{min-height:44px}}
 @media (prefers-reduced-motion:no-preference){.chase-btn[aria-pressed="true"] svg{animation:selPop .18s ease-out}}
+/* phones: the four totals fold into one line above the search box, so the cards start higher */
+.sum-line{display:none}
+@media (max-width:640px){
+  #binderMain .sum-line{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px;text-align:left;font-variant-numeric:tabular-nums;cursor:pointer}
+  .sum-line #slOwned{font-family:var(--f-display);font-size:16px;white-space:nowrap}
+  .sum-line .bar{flex:1 1 40px;min-width:30px;margin:0}
+  .sum-line .sl-need{color:var(--muted);white-space:nowrap}
+  .sum-line .sl-need b{color:var(--ink);font-weight:500}
+  .sum-line svg{flex:none;width:18px;height:18px;color:var(--muted)}
+  .sums-open .sum-line svg{transform:rotate(180deg)}
+  #binderMain[data-view]:not([data-view="cards"])>.sum-line,#binderMain:not(.sums-open)>#sums{display:none}
+  #fSum:empty{display:none}
+}
+:root[data-private] .sum-line>:not(svg){filter:blur(9px);user-select:none}
+@media (max-width:640px) and (prefers-reduced-motion:no-preference){.sum-line svg{transition:transform .2s}.sums-open>#sums{animation:bdIn .2s ease-out}}
