@@ -10,7 +10,7 @@ Versions up to v2.11 went up by 0.1 for every update, including small fixes, and
 
 The binder shows these in **Settings → About → Check for updates**.
 
-## Unreleased
+## v4.13 (December 27, 2026)
 - **On a phone, your cards start much higher.** The four totals in **Cards** are now one line with how many you own and what it costs to finish. Tap it to see all four, and tap again to fold them away. The phone remembers which way you left it. The count above the cards only shows when you search or filter.
 - Each card in **Cards** shows its name under the picture, so the grey cards you still need are easier to tell apart. It takes the place of "Unlimited", which said the same thing on every card. To see that too, turn it on in **Settings → Appearance**.
 - **Stats** is much shorter: the purchase log starts with your 10 newest purchases, with a button to show the rest.
