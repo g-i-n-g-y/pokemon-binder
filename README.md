@@ -21,7 +21,7 @@ Also: custom cards for anything the card database is missing, upcoming card show
 
 ![The home page with a shelf of binders](screenshots/home.png)
 
-**The binder.** Owned cards in color, cards you still need in greyscale, with totals at the top and each card's price trend. Filter by owned or needed, rarity, or name, and sort by number, price or biggest price change. (Pages can also be ordered by rarity or Pokédex number.)
+**The binder.** Owned cards in color, cards you still need in greyscale, with totals at the top and each card's price trend. Filter by owned, needed or chase (the cards you starred as most wanted), rarity, or name, and sort by number, price or biggest price change. (Pages can also be ordered by rarity or Pokédex number.)
 
 ![The binder's main page](screenshots/binder.png)
 
